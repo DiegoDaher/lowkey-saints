@@ -14,6 +14,10 @@ docs/
 ## General
 
 - [Arquitectura](./general/arquitectura.md): capas, flujo navegador → Next.js → Edge Functions → PostgreSQL, TLS y despliegue.
+- [API REST](./general/api.md): catálogo de endpoints de la función `api`, permisos por rol, errores y límites.
+- [Worker `jobs`](./general/jobs.md): pg_cron, expiración de pedidos, avisos de restock y limpieza de imágenes.
+- [Pruebas](./general/pruebas.md): unitarias, integración y Playwright, con el mapa de `tests/` por módulo.
+- [Despliegue y entorno](./general/despliegue-y-entorno.md): variables por plataforma, orden de publicación y reversión.
 - [Base de datos](./general/base-de-datos.md): modelo, migraciones y matriz de requisitos BD-01…BD-27.
 - [Dependencias y configuración](./general/dependencias.md): paquetes instalados, configuración de Prisma.
 - [Calidad y flujo de commits](./general/calidad-y-commits.md): Husky, lint-staged, ESLint, Prettier y TypeScript.
@@ -24,16 +28,16 @@ docs/
 
 Mapa completo y estado de la migración en [modulos/README.md](./modulos/README.md).
 
-| Módulo                   | Documentación                                                                                       |
-| ------------------------ | --------------------------------------------------------------------------------------------------- |
-| Administración (ADM)     | [modulos/admin](./modulos/admin/README.md)                                                          |
-| Landing y catálogo (CAT) | Pendiente de migrar: [catalogo-landing.md](./catalogo-landing.md) y `src/modules/catalog/README.md` |
-| Ficha de producto (PDP)  | [modulos/ficha-producto](./modulos/ficha-producto/README.md)                                        |
-| Pedidos y restock (LOG)  | [modulos/pedidos](./modulos/pedidos/README.md)                                                      |
+| Módulo                   | Documentación                                                |
+| ------------------------ | ------------------------------------------------------------ |
+| Administración (ADM)     | [modulos/admin](./modulos/admin/README.md)                   |
+| Landing y catálogo (CAT) | [modulos/catalogo](./modulos/catalogo/README.md)             |
+| Ficha de producto (PDP)  | [modulos/ficha-producto](./modulos/ficha-producto/README.md) |
+| Pedidos y restock (LOG)  | [modulos/pedidos](./modulos/pedidos/README.md)               |
 
 ## Arranque rápido
 
-Requisitos: Node.js compatible con Next.js 16 y npm (con el `package-lock.json` versionado). Copiar `.env.example` a `.env`; las variables por entorno están en el [README raíz](../README.md#configurar-y-ejecutar).
+Requisitos: Node.js compatible con Next.js 16 y npm (con el `package-lock.json` versionado). Copiar `.env.example` a `.env`; las variables por plataforma están en [Despliegue y entorno](./general/despliegue-y-entorno.md#variables-de-entorno).
 
 ```bash
 npm ci        # instala dependencias y prepara Husky
@@ -61,6 +65,6 @@ Los commits ejecutan automáticamente las comprobaciones descritas en [Calidad y
 
 ## Cómo mantener esta documentación
 
-- Al cambiar una funcionalidad, actualiza su página dentro de `docs/modulos/<modulo>/` y la tabla de trazabilidad del README del módulo.
+- **Regla:** toda PR de un ticket actualiza el `.md` de la funcionalidad que toca y la tabla de trazabilidad del README de su módulo. Si añade o cambia un endpoint, también [api.md](./general/api.md); si añade una variable de entorno, [despliegue-y-entorno.md](./general/despliegue-y-entorno.md) y `.env.example`.
 - Un ticket nuevo se añade a la página de la funcionalidad que modifica; solo se crea una página nueva si introduce una funcionalidad distinta.
 - Los temas que afectan a varios módulos van en `docs/general/`.

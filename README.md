@@ -18,7 +18,15 @@ flowchart LR
   J -->|HTTPS — sujeto a configuración| R[Resend]
 ```
 
-Frontend: **https://lowkey-saints.vercel.app**. El estado funcional se registra en [el informe](docs/seguridad-apis.md) y [las evidencias](docs/evidencias/seguridad-apis/README.md). Una publicación exitosa no demuestra todos los flujos.
+Frontend: **https://lowkey-saints.vercel.app**. El estado funcional se registra en [el informe](docs/seguridad-apis.md). Una publicación exitosa no demuestra todos los flujos.
+
+## Documentación
+
+Toda la documentación técnica está en [docs/](docs/README.md):
+
+- [Módulos](docs/modulos/README.md): catálogo, ficha de producto, administración y pedidos, cada uno con sus páginas por funcionalidad.
+- [API REST](docs/general/api.md), [worker `jobs`](docs/general/jobs.md), [pruebas](docs/general/pruebas.md) y [despliegue y entorno](docs/general/despliegue-y-entorno.md).
+- [Arquitectura](docs/general/arquitectura.md) y [base de datos](docs/general/base-de-datos.md).
 
 ## Equipo
 
@@ -33,15 +41,16 @@ Frontend: **https://lowkey-saints.vercel.app**. El estado funcional se registra 
 
 Copiar `.env.example` a `.env`, completar valores privados fuera de Git y ejecutar `npm ci` y `npm run dev`. La web abre en `http://localhost:3000`; requiere una API de Supabase configurada. Revisar destino y respaldo antes de ejecutar migraciones.
 
-| Entorno              | Variables y responsabilidad                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Next.js y Vercel     | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Configuración pública, sin acceso administrativo. |
-| Edge Functions       | `APP_DATABASE_URL`, `ALLOWED_ORIGINS`, `RATE_LIMIT_SECRET`, `WHATSAPP_PHONE`. Secretos solo en servidor.              |
-| Worker               | `JOB_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`. Revisar cola antes de habilitar correos.                   |
-| Administración local | `DIRECT_URL`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`; nunca incluirlos en el build del frontend.             |
-| Integración local    | IMPLEMENTADO y verificado                                                                                             | Migraciones y suite PostgreSQL aprobadas en contenedor aislado | Repetir ante cambios de dominio |
+| Entorno              | Variables y responsabilidad                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Next.js y Vercel     | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (públicas); `SITE_URL` y `WHATSAPP_PHONE` (servidor).                         |
+| Edge Functions       | `APP_DATABASE_URL`, `ALLOWED_ORIGINS`, `RATE_LIMIT_SECRET`, `WHATSAPP_PHONE`, `SITE_URL`. Secretos solo en servidor.                             |
+| Worker               | `JOB_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`, `MEDIA_CLEANUP_ENABLED`. Revisar cola antes de habilitar correos.                     |
+| Administración local | `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_SECRET_KEY`; nunca incluirlos en el build del frontend. |
 
-`.vercelignore` excluye `.env*`, documentación, copias de trabajo, clientes generados y scripts del paquete del frontend. Las dos variables públicas también quedaron configuradas en Production de Vercel para futuros despliegues; ver vercel-env.json.
+Detalle de cada variable, orden de despliegue y reversión: [Despliegue y entorno](docs/general/despliegue-y-entorno.md).
+
+`.vercelignore` excluye `.env*`, documentación, copias de trabajo, clientes generados y scripts del paquete del frontend. Las dos variables públicas también quedaron configuradas en Production de Vercel para futuros despliegues.
 
 ## Pruebas
 
@@ -51,12 +60,11 @@ npm run check:edge
 npm run check-types
 npm run lint
 npm run build
-npm run test:integration
-# Con npm run dev activo en otra terminal:
-npm run test:browser
+npm run test:integration   # PostgreSQL local en 127.0.0.1:55439
+npm run test:browser       # Playwright levanta su propio servidor en el puerto 3102
 ```
 
-Las pruebas de navegador usan respuestas controladas para catálogo y pedidos. No equivalen a una compra en nube. Integración crea y elimina una base temporal únicamente en PostgreSQL local.
+Las pruebas de navegador usan respuestas controladas para catálogo y pedidos. No equivalen a una compra en nube. Integración crea y elimina una base temporal únicamente en PostgreSQL local. Mapa de pruebas por módulo: [Pruebas](docs/general/pruebas.md).
 
 ## Estado de la práctica
 
@@ -83,6 +91,8 @@ La mejora limita JSON a **200 000 bytes** e imágenes a **5 242 880 bytes**, can
 4. Repetir integración en PostgreSQL desechable cuando cambie el dominio o el esquema.
 5. Revisar las cuatro conclusiones propuestas y ensayar el guion de diez minutos.
 
-[Arquitectura](docs/general/arquitectura.md) · [Documentación](docs/README.md) · [Informe](docs/seguridad-apis.md) · [Evidencias](docs/evidencias/seguridad-apis/README.md) · [Word](docs/entregables/Lowkey_Saints_Seguridad_APIs_Despliegue.docx)
+[Arquitectura](docs/general/arquitectura.md) · [Documentación](docs/README.md) · [Informe](docs/seguridad-apis.md)
+
+Las evidencias (`docs/evidencias/`) y el Word (`docs/entregables/`) se retiraron del árbol en el commit `3e7084f`; se recuperan con `git checkout af30a54 -- docs/evidencias docs/entregables`.
 
 Repositorio: https://github.com/DiegoDaher/lowkey-saints

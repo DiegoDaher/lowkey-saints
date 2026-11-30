@@ -4,7 +4,7 @@
 
 Vista detallada de una prenda: galería con zoom, selector de variantes, compra, textos editoriales, guía de tallas y «Completa el look».
 
-> **Diferencia con la especificación original:** la ruta es `src/app/(store)/productos/[slug]/page.tsx`, no `(public)/producto/[slug]`. No hay acordeones de envío ni de cuidados; esa información vive en las páginas `/envios` y `/preguntas-frecuentes`.
+> **Diferencia con la especificación original:** la ruta es `src/app/(store)/productos/[slug]/page.tsx`, no `(public)/producto/[slug]`. No hay acordeones de envío ni de cuidados. La información de entrega está en `/envios` y `/preguntas-frecuentes`; las instrucciones de cuidado no aparecen en ninguna página (lo más cercano es el texto de «Materiales» de la ficha).
 
 ## Estructura de la página
 
