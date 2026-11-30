@@ -32,7 +32,7 @@ export default function CatalogToolbar({
             value={sortOrder}
           >
             <option value="relevancia">Relevancia</option>
-            <option value="novedades">Más recientes</option>
+            <option value="recientes">Más recientes</option>
             <option value="precio-asc">Precio: menor a mayor</option>
             <option value="precio-desc">Precio: mayor a menor</option>
           </select>
