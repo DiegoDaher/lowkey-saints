@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Lowkey Saints">
+  <!-- Coat hanger: Phosphor Icons 2.1.1 (thin), MIT License, Copyright (c) 2023 Phosphor Icons. -->
+  <rect width="800" height="1000" fill="#f5f4f1"/>
+  <ellipse cx="400" cy="308" rx="48" ry="11" fill="none" stroke="#c9a66b" stroke-width="2"/>
+  <path transform="translate(246 290) scale(1.2)" fill="#6b6b6b" opacity="0.4" d="M239.18,174.4,134.67,96l27.72-20.8A4,4,0,0,0,164,72a36,36,0,1,0-72,0,4,4,0,0,0,8,0,28,28,0,0,1,55.92-2l-30.26,22.7-.14.1L16.82,174.4A12,12,0,0,0,24,196H232a12,12,0,0,0,7.2-21.6Zm-3.41,10.87A3.88,3.88,0,0,1,232,188H24a4,4,0,0,1-2.4-7.2L128,101l106.38,79.8A3.88,3.88,0,0,1,235.77,185.27Z"/>
+  <line x1="340" y1="650" x2="460" y2="650" stroke="#c9a66b" stroke-width="1.5"/>
+  <text x="400" y="700" text-anchor="middle" fill="#6b6b6b" font-family="Arial Narrow, Helvetica Neue, Arial, sans-serif" font-size="22" letter-spacing="9">LOWKEY SAINTS</text>
+</svg>

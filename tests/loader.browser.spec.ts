@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 for (const width of [375, 1440]) {
-  test(`catalog loader lifecycle and reduced motion at ${width}px`, async ({
+  test(`catalog skeleton lifecycle and reduced motion at ${width}px`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
@@ -17,32 +17,27 @@ for (const width of [375, 1440]) {
       route.fulfill({ json: [] })
     );
     await page.goto("/");
-    const loader = page.locator(".saints-loader");
-    await expect(loader).toHaveText("Cargando productos…");
-    await expect(loader.locator("svg")).toHaveCount(3);
-    await loader.scrollIntoViewIfNeeded();
-    const ids = await loader
-      .locator("[id]")
-      .evaluateAll((nodes) => nodes.map((node) => node.id));
-    expect(new Set(ids).size).toBe(ids.length);
-    await expect(loader.locator("g > path").first()).toHaveCSS(
-      "fill",
-      "rgb(201, 166, 107)"
-    );
+    const skeleton = page.locator(".catalog-skeleton-grid");
+    await expect(skeleton).toHaveAttribute("role", "status");
+    await expect(skeleton).toHaveText("Cargando productos…");
+    await expect(skeleton.locator(".catalog-skeleton")).toHaveCount(8);
+    await expect(skeleton.locator(".catalog-skeleton svg")).toHaveCount(8);
+    await expect(page.locator("#catalogo .saints-loader")).toHaveCount(0);
+    await skeleton.scrollIntoViewIfNeeded();
+    const media = skeleton.locator(".catalog-skeleton__media").first();
+    await expect(media).toHaveCSS("animation-name", "catalog-shimmer");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(loader.locator("svg").first()).toHaveCSS(
-      "animation-name",
-      "none"
-    );
-    await expect(loader.locator("svg").first()).toHaveCSS("opacity", "1");
+    await expect(media).toHaveCSS("animation-name", "none");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
       )
     ).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath(`loader-${width}.png`) });
+    await page.screenshot({
+      path: testInfo.outputPath(`skeleton-${width}.png`),
+    });
     release();
-    await expect(loader).toHaveCount(0);
+    await expect(skeleton).toHaveCount(0);
     await expect(page.getByText("No hay productos disponibles")).toBeVisible();
   });
 }

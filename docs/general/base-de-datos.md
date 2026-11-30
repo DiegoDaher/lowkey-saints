@@ -2,7 +2,7 @@
 
 ## Arquitectura implementada
 
-Next.js consume la API de Supabase Edge Functions. Las funciones usan Prisma 7 con adaptador PostgreSQL y runtime Deno. Supabase aloja PostgreSQL, Auth, Storage y Cron. Next.js sigue ejecutándose localmente.
+Next.js consume la API de Supabase Edge Functions. Las funciones usan Prisma 7 con adaptador PostgreSQL y runtime Deno. Supabase aloja PostgreSQL, Auth, Storage y Cron. Next.js se publica en Vercel.
 
 El esquema está en prisma/schema.prisma; el único historial SQL está en prisma/migrations. prisma.config.ts usa DIRECT_URL (pooler en modo sesión, puerto 5432); APP_DATABASE_URL es la conexión exclusiva del backend. La aplicación web no importa Prisma.
 
@@ -29,31 +29,7 @@ Los endpoints de escritura aplican presupuestos persistentes por minuto (global 
 
 ## API
 
-Base: /functions/v1/api/v1. Respuestas de error: {error, issues?}. Códigos: 400 validación, 401 sesión ausente/inválida, 403 permiso, 404 inexistente, 409 conflicto, 429 límite, 503 configuración pendiente.
-
-| Método y ruta               | Uso                                                                                                                                                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET /categories             | Categorías                                                                                                                                                                                                         |
-| GET /products               | Catálogo público (tarjetas, sin archivados); page, category, q (≤100), min, max (min≤max), size y color (≤10), sort = recientes\|precio-asc\|precio-desc (relevancia = recientes); 24 por página; payload reducido |
-| GET /products/:slug         | Ficha, medidas y complementos                                                                                                                                                                                      |
-| POST /orders                | Nombre, teléfono, idempotencyKey e items {variantId,quantity}; devuelve recibo y enlace WhatsApp                                                                                                                   |
-| POST /restock               | email, variantId, reactivate opcional; 201 `{result:"created"}` o 200 `{result:"active"\|"reactivated"\|"unsubscribed"}`; 404 variante inexistente o archivada; 409 con stock                                      |
-| POST /unsubscribe           | token de baja                                                                                                                                                                                                      |
-| GET /admin/me               | Perfil verificado                                                                                                                                                                                                  |
-| GET /admin/health           | Consulta dentro de transacción Prisma                                                                                                                                                                              |
-| GET/POST /admin/products    | Listar/crear catálogo                                                                                                                                                                                              |
-| GET/PUT /admin/products/:id | Consultar/editar; requiere version                                                                                                                                                                                 |
-| POST /admin/variants        | Crear SKU con stock inicial cero                                                                                                                                                                                   |
-| PATCH /admin/variants/:id   | Archivar/reactivar con version                                                                                                                                                                                     |
-| PATCH /admin/stock          | changes [{id,version,stock}], todas atómicas                                                                                                                                                                       |
-| GET /admin/orders           | Pedidos paginados                                                                                                                                                                                                  |
-| PATCH /admin/orders/:id     | Cambio de estado                                                                                                                                                                                                   |
-| GET /admin/restock          | Interesados y avisos; filtros status, delivery, q; total y conteos                                                                                                                                                 |
-| GET/PUT /admin/finances     | Costos y márgenes, solo ADMIN                                                                                                                                                                                      |
-| GET/PUT /admin/roles        | Usuarios existentes en Auth, solo ADMIN                                                                                                                                                                            |
-| POST /admin/images          | Binario JPEG/PNG/WebP, máximo 5 MB                                                                                                                                                                                 |
-
-Los contratos y validadores compartidos están en supabase/functions/_shared/contracts.ts. Los paneles están en /admin; el grupo (admin) heredado no representa una ruta URL.
+Catálogo completo de endpoints, permisos por rol, códigos de error y límites: [API REST](./api.md). Los contratos y validadores compartidos están en `supabase/functions/_shared/contracts.ts`.
 
 ## Notificaciones y tareas
 
@@ -61,21 +37,11 @@ El reabastecimiento de cero a positivo, y desarchivar una variante o producto co
 
 Los correos llevan `List-Unsubscribe` y `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058). La URL de un clic es `POST /v1/unsubscribe/one-click?token=…` en la función api; un GET a la misma URL solo redirige (303) a `/baja?token=…` para confirmar.
 
-Supabase Cron llama jobs cada minuto, con URL y secreto en Vault. El worker procesa hasta 100 vencimientos y 25 mensajes por llamada. Un pedido vencido queda bloqueado para confirmación incluso antes del siguiente cron. Inspeccionar cron.job_run_details, net._http_response y logs de Edge Functions ante fallos. Los correos requieren RESEND_API_KEY, RESEND_FROM y SITE_URL HTTPS pública; sin ello la cola se conserva sin enviar.
+Supabase Cron llama a `jobs` cada minuto; el worker procesa hasta 100 vencimientos y 25 mensajes por llamada. Un pedido vencido queda bloqueado para confirmación incluso antes del siguiente cron. Activación, diagnóstico y SQL de consulta: [Worker `jobs`](./jobs.md).
 
 ## Configuración y operación
 
-Consultar .env.example; no versionar .env. NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY es preferida; ANON_KEY se admite como compatibilidad. El token personal SUPABASE_ACCESS_TOKEN solo sirve para despliegue.
-
-1. npm run db:validate y npm run db:generate.
-2. npm run test:unit, npm run test:integration, npm run check:edge, npm run check-types, npm run lint y npm run build.
-3. Inspeccionar destino y respaldo; npm run db:deploy. Nunca usar reset/accept-data-loss sobre la nube.
-4. node scripts/provision-runtime.mjs crea la credencial SQL del backend y la guarda en .env sin imprimirla.
-5. npm run supabase:deploy publica secretos y funciones, comprueba catálogo y una transacción desde Edge y solo entonces activa Cron.
-6. node scripts/smoke-cloud.mjs verifica permisos y compra con usuarios/filas temporales que elimina selectivamente al terminar. No envía correos.
-7. npm run dev; npm run test:browser comprueba el navegador con respuestas controladas, sin crear pedidos comerciales.
-
-Para crear el primer ADMIN, guardar ADMIN_EMAIL y ADMIN_PASSWORD en .env y ejecutar `node scripts/setup-admin.mjs`. Supabase aplica su política de contraseñas. El script crea únicamente esa cuenta, sin invitaciones, y rechaza reemplazar otro primer administrador. Para asignar un usuario que ya existe en Auth también está disponible scripts/bootstrap-admin.mjs.
+Variables de entorno, orden de despliegue, creación del primer ADMIN y reversión: [Despliegue y entorno](./despliegue-y-entorno.md). Comandos de prueba: [Pruebas](./pruebas.md).
 
 ## Evidencia de despliegue: 19 de octubre de 2026
 
@@ -121,13 +87,13 @@ Las pruebas de integración crean una base PostgreSQL local con nombre aleatorio
 
 Esta matriz distingue implementación de activación: configurar el proveedor de correo sigue siendo necesario para enviar avisos reales. La cuenta ADMIN está activa y verificada. La publicación del frontend está fuera de esta entrega.
 
-## Actualización ADM-04
+## Multimedia de producto (ADM-04)
 
-La migración `202611180001_product_media` añade `ProductMediaAsset`, backfill de rutas referenciadas, FK desde `ProductImage.path` y RLS forzada. Se conserva la ruta como dato canónico y la URL pública derivada. `POST /admin/images` agrega `id` y `expiresAt`; `DELETE /admin/images/:id` descarta un temporal propio. Ambos requieren ADMIN. La limpieza de jobs está controlada por `MEDIA_CLEANUP_ENABLED=false` hasta completar la validación. Ver [contratos y despliegue de ADM-04](adm-04-multimedia.md).
+La migración `202611180001_product_media` añade `ProductMediaAsset`, backfill de rutas referenciadas, FK desde `ProductImage.path` y RLS forzada. Se conserva la ruta como dato canónico y la URL pública derivada. `POST /admin/images` agrega `id` y `expiresAt`; `DELETE /admin/images/:id` descarta un temporal propio. Ambos requieren ADMIN. La limpieza de jobs está controlada por `MEDIA_CLEANUP_ENABLED=false` hasta completar la validación. Ver [contratos y despliegue de ADM-04](../modulos/admin/multimedia.md).
 
-## ADM-05: configuración financiera
+## Configuración financiera (ADM-05)
 
-Se mantienen `Product.salePrice` y `ProductCost.costPrice` como Decimal(10,2). La migración `202611200001_financial_settings` añade `FinancialSettings`, singleton con id=1, umbral Decimal(5,2) entre 0 y 100 (inicial 30), versión no negativa y updatedAt. RLS habilitado y forzado; sin acceso para anon/authenticated. Guardar costos incrementa Product.version; el panel actualiza precio y costo en una única transacción. No hay backfill de costos. Ver [ADM-05](adm-05-finanzas.md).
+Se mantienen `Product.salePrice` y `ProductCost.costPrice` como Decimal(10,2). La migración `202611200001_financial_settings` añade `FinancialSettings`, singleton con id=1, umbral Decimal(5,2) entre 0 y 100 (inicial 30), versión no negativa y updatedAt. RLS habilitado y forzado; sin acceso para anon/authenticated. Guardar costos incrementa Product.version; el panel actualiza precio y costo en una única transacción. No hay backfill de costos. Ver [ADM-05](../modulos/admin/finanzas.md).
 
 ## Catálogo público (CAT-05)
 
