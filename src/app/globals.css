@@ -337,3 +337,38 @@ select[aria-invalid="true"],
     animation: none;
   }
 }
+
+/* Catalog skeleton: Phosphor thin hoodie over a soft shimmer. */
+.store-card-media.catalog-skeleton__media,
+.catalog-skeleton__line {
+  background: linear-gradient(
+      100deg,
+      transparent 20%,
+      #ffffffb3 50%,
+      transparent 80%
+    )
+    var(--color-bone);
+  background-size: 200% 100%;
+  animation: catalog-shimmer 1.6s ease-in-out infinite;
+}
+.catalog-skeleton__line {
+  border-radius: 999px;
+}
+.catalog-skeleton__icon {
+  color: var(--color-muted);
+  opacity: 0.35;
+}
+@keyframes catalog-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-card-media.catalog-skeleton__media,
+  .catalog-skeleton__line {
+    animation: none;
+  }
+}

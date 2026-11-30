@@ -1,5 +1,5 @@
 "use client";
-import Loader from "@/components/ui/Loader";
+import ProductGridSkeleton from "@/components/catalog/ProductGridSkeleton";
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
@@ -119,7 +119,7 @@ export default function CatalogSection() {
         sortOrder={sortOrder}
       />
       {loading ? (
-        <Loader label="Cargando productos…" />
+        <ProductGridSkeleton />
       ) : error ? (
         <p role="alert" className="py-10">
           {error}
