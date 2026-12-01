@@ -27,7 +27,7 @@ export default function CatalogToolbar({
           <span className="hidden sm:inline">Ordenar por</span>
           <select
             aria-label="Ordenar productos"
-            className="store-field bg-paper text-ink max-w-[10rem] text-xs font-medium focus-visible:outline-offset-2 sm:max-w-none sm:text-sm"
+            className="store-field store-select max-w-[11rem] text-xs font-medium focus-visible:outline-offset-2 sm:max-w-none sm:text-sm"
             onChange={(event) => onSortChange(event.target.value)}
             value={sortOrder}
           >
