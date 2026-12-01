@@ -3,7 +3,7 @@
 import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Logo from "@/components/Logo";
 import { useCart } from "@/components/shop/CartProvider";
 import {
@@ -141,15 +141,16 @@ export default function Header() {
       {menuOpen && (
         <div
           ref={menuPanelRef}
-          className="border-line bg-paper absolute inset-x-0 top-full border-b px-6 pt-5 pb-8 shadow-sm lg:hidden"
+          className="store-menu-panel absolute inset-x-0 top-full border-b px-6 pt-5 pb-8 lg:hidden"
           id="mobile-category-navigation"
         >
           <nav aria-label="Categorías móviles">
             <ul className="flex flex-col">
-              {categories.map((category) => (
+              {categories.map((category, index) => (
                 <li
-                  className="border-line border-b last:border-0"
+                  className="border-b last:border-0"
                   key={category.label}
+                  style={{ "--item-index": index } as CSSProperties}
                 >
                   <Link
                     aria-current={
