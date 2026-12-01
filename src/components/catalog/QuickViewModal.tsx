@@ -46,7 +46,7 @@ export default function QuickViewModal({
     <dialog
       aria-labelledby="quick-view-title"
       aria-modal="true"
-      className="quick-view-dialog bg-paper text-ink backdrop:bg-ink/55 fixed inset-x-0 bottom-0 m-0 max-h-[94svh] w-full max-w-none overflow-y-auto p-0 md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[88svh] md:w-[min(92vw,72rem)] md:-translate-x-1/2 md:-translate-y-1/2"
+      className="quick-view-dialog bg-paper text-ink backdrop:bg-ink/55 fixed inset-x-0 bottom-0 m-0 max-h-[94svh] w-full max-w-none overflow-hidden p-0 md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[88svh] md:w-[min(92vw,68rem)] md:-translate-x-1/2 md:-translate-y-1/2"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -62,38 +62,38 @@ export default function QuickViewModal({
       }}
       ref={dialogRef}
     >
-      <div className="pointer-events-none sticky top-3 z-20 flex h-0 justify-end px-3">
-        <button
-          aria-label="Cerrar vista rápida"
-          className="store-icon bg-paper pointer-events-auto flex size-11 items-center justify-center"
-          onClick={onClose}
-          type="button"
-        >
-          <X aria-hidden="true" size={22} />
-        </button>
-      </div>
+      <button
+        aria-label="Cerrar vista rápida"
+        className="store-icon bg-paper absolute top-3 right-3 z-20 flex size-11 items-center justify-center"
+        onClick={onClose}
+        type="button"
+      >
+        <X aria-hidden="true" size={22} />
+      </button>
 
-      <div className="grid md:min-h-[34rem] md:grid-cols-2">
-        <div className="p-4 pt-14 sm:p-6 sm:pt-14 md:p-8">
-          <div className="store-card-media relative aspect-[4/5] overflow-hidden">
+      {/* Altura acotada al viewport: la imagen ocupa el espacio sobrante y la
+          ficha es compacta, así ningún producto obliga a hacer scroll. */}
+      <div className="flex max-h-[94svh] flex-col md:grid md:h-[min(88svh,40rem)] md:max-h-none md:grid-cols-2">
+        <div className="flex shrink-0 flex-col p-4 pt-4 pb-0 md:min-h-0 md:p-6 md:pr-3">
+          <div className="store-card-media relative h-[min(38svh,22rem)] overflow-hidden md:h-auto md:min-h-0 md:flex-1">
             <ProductImage
               unoptimized
               alt={product.name}
               className="object-contain"
-              sizes="(max-width: 767px) 100vw, 46vw"
+              sizes="(max-width: 767px) 100vw, 40vw"
               src={selectedImage}
             />
           </div>
           {galleryImages.length > 1 && (
             <div
               aria-label="Galería de producto"
-              className="mt-3 flex gap-2 overflow-x-auto"
+              className="mt-2 flex shrink-0 justify-center gap-2 overflow-x-auto md:mt-3"
             >
               {galleryImages.map((image, index) => (
                 <button
                   aria-label={`Ver imagen ${index + 1} de ${product.name}`}
                   aria-pressed={selectedImage === image}
-                  className={`store-choice relative h-20 w-16 shrink-0 overflow-hidden border ${
+                  className={`store-choice relative h-14 w-11 shrink-0 overflow-hidden border md:h-16 md:w-13 ${
                     selectedImage === image
                       ? "border-ink"
                       : "border-transparent"
@@ -115,17 +115,17 @@ export default function QuickViewModal({
           )}
         </div>
 
-        <div className="flex flex-col p-5 sm:p-8 md:justify-center md:p-10 lg:p-14">
-          <p className="text-muted mb-3 text-[0.65rem] font-semibold tracking-[0.17em] uppercase">
+        <div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain p-5 pt-4 md:justify-center md:p-8 md:pl-5 lg:px-12">
+          <p className="text-muted mb-1.5 pr-12 text-[0.65rem] font-semibold tracking-[0.17em] uppercase md:mb-3 md:pr-0">
             {product.category}
           </p>
           <h2
-            className="font-display text-3xl leading-tight font-bold tracking-[0.04em] uppercase sm:text-4xl"
+            className="font-display line-clamp-2 text-2xl leading-tight font-bold tracking-[0.04em] uppercase md:text-4xl"
             id="quick-view-title"
           >
             {product.name}
           </h2>
-          <div className="mt-3 flex items-baseline gap-3">
+          <div className="mt-2 flex items-baseline gap-3 md:mt-3">
             <span className="font-medium">{formatPrice(product.price)}</span>
             {product.compareAtPrice &&
               product.compareAtPrice > product.price && (
@@ -135,14 +135,14 @@ export default function QuickViewModal({
               )}
           </div>
           {product.description && (
-            <p className="text-muted mt-5 text-sm leading-6">
+            <p className="text-muted mt-3 line-clamp-2 text-sm leading-6 md:mt-5 md:line-clamp-4">
               {product.description}
             </p>
           )}
 
           {product.colors && product.colors.length > 0 && (
-            <fieldset className="mt-7">
-              <legend className="mb-3 text-xs font-semibold tracking-[0.1em] uppercase">
+            <fieldset className="mt-4 md:mt-6">
+              <legend className="mb-2 text-xs font-semibold tracking-[0.1em] uppercase">
                 Color
                 {selectedColor && (
                   <span className="text-muted ml-2 font-normal tracking-normal normal-case">
@@ -171,8 +171,8 @@ export default function QuickViewModal({
           )}
 
           {product.sizes && product.sizes.length > 0 && (
-            <fieldset className="mt-7">
-              <legend className="mb-3 text-xs font-semibold tracking-[0.1em] uppercase">
+            <fieldset className="mt-4 md:mt-6">
+              <legend className="mb-2 text-xs font-semibold tracking-[0.1em] uppercase">
                 Talla
                 {selectedSize && (
                   <span className="text-muted ml-2 font-normal tracking-normal normal-case">
@@ -201,7 +201,7 @@ export default function QuickViewModal({
           )}
 
           <Link
-            className="store-link mt-5 inline-flex min-h-11 items-center self-center text-center text-xs font-semibold tracking-[0.1em]"
+            className="store-link mt-3 inline-flex min-h-11 shrink-0 items-center self-center text-center text-xs font-semibold tracking-[0.1em]"
             href={`/productos/${product.slug}`}
             onClick={onClose}
           >
