@@ -121,12 +121,15 @@ export default function FaqPage() {
           </h2>
           <div className="border-line border-t">
             {section.items.map((item) => (
-              <details key={item.q} className="group border-line border-b">
+              <details
+                key={item.q}
+                className="store-disclosure border-line border-b"
+              >
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
                   {item.q}
                   <ChevronDown
                     aria-hidden="true"
-                    className="shrink-0 transition-transform group-open:rotate-180"
+                    className="store-disclosure__icon shrink-0"
                     size={18}
                   />
                 </summary>

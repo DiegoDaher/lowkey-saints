@@ -428,8 +428,8 @@
   border-inline: 0;
   background: transparent;
 }
-.store-toolbar select {
-  background: transparent;
+.store-toolbar .store-select {
+  background-color: transparent;
 }
 .store-card-media {
   border-radius: 1.3rem;
@@ -615,11 +615,11 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .side-cart[open] {
-    transition: transform 280ms var(--store-ease);
+    transition: transform var(--store-sheet) var(--store-ease);
     transform: translateX(0);
   }
   .side-cart[open]::backdrop {
-    transition: opacity 280ms var(--store-ease);
+    transition: opacity var(--store-sheet) var(--store-ease);
     opacity: 1;
   }
   @starting-style {
@@ -664,4 +664,235 @@
 .store-stepper .store-icon:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------------------
+   Desplegables de la tienda: un mismo lenguaje (superficie cálida, borde
+   arena, acento dorado) y animaciones cortas (--store-pop / --store-sheet).
+   Solo CSS: no añade JS al bundle. Admin conserva sus estilos.
+   ------------------------------------------------------------------------ */
+
+/* Select: pastilla con chevrón dorado. */
+.store-select {
+  appearance: none;
+  min-height: 2.75rem;
+  padding: 0 2.6rem 0 1rem;
+  border: 1px solid var(--store-surface-line);
+  border-radius: 999px;
+  background-color: var(--store-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23805c27' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+  background-size: 0.875rem;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.store-select option {
+  background-color: var(--store-surface);
+  color: var(--color-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .store-select:not(:disabled):hover {
+    border-color: var(--color-gold-dark);
+  }
+}
+
+/* Navegadores con <select> personalizable: la lista abierta deja de usar el
+   azul del sistema y adopta la superficie de la marca. */
+@supports (appearance: base-select) {
+  .store-select,
+  .store-select::picker(select) {
+    appearance: base-select;
+  }
+  .store-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-image: none;
+    padding-right: 1rem;
+  }
+  .store-select::picker-icon {
+    content: "";
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-inline-start: auto;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23805c27' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transition: rotate var(--store-pop) var(--store-ease);
+  }
+  .store-select:open::picker-icon {
+    rotate: 180deg;
+  }
+  .store-select:open {
+    border-color: var(--color-gold-dark);
+  }
+
+  .store-select::picker(select) {
+    margin-block: 0.4rem;
+    padding: 0.35rem;
+    border: 1px solid var(--store-surface-line);
+    border-radius: 1.1rem;
+    background: var(--store-surface);
+    box-shadow: var(--store-overlay-shadow);
+    color: var(--color-ink);
+    font: inherit;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    transform-origin: top center;
+    transition:
+      opacity var(--store-pop) var(--store-ease),
+      transform var(--store-pop) var(--store-ease),
+      display var(--store-pop) allow-discrete,
+      overlay var(--store-pop) allow-discrete;
+  }
+  .store-select:open::picker(select) {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .store-select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+    }
+  }
+
+  .store-select option {
+    min-height: 2.5rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 0.75rem;
+    background-color: transparent;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--store-fast) var(--store-ease),
+      color var(--store-fast) var(--store-ease);
+  }
+  .store-select option:hover,
+  .store-select option:focus-visible {
+    background-color: var(--color-gold-soft);
+    outline: none;
+  }
+  .store-select option:checked {
+    color: var(--color-gold-dark);
+    font-weight: 600;
+  }
+  .store-select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    color: var(--color-gold-dark);
+  }
+}
+
+/* Diálogos (filtros y vista rápida): hoja inferior en móvil, ventana al
+   centro desde md. Mismo backdrop y duración que la bolsa lateral. */
+@media (max-width: 767px) {
+  .quick-view-dialog {
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quick-view-dialog[open] {
+    animation: store-sheet-in var(--store-sheet) var(--store-ease) both;
+  }
+  .quick-view-dialog[open]::backdrop {
+    animation: store-fade-in var(--store-sheet) var(--store-ease) both;
+  }
+  @media (min-width: 768px) {
+    .quick-view-dialog[open] {
+      animation-name: store-pop-in;
+      animation-duration: 220ms;
+    }
+  }
+}
+@keyframes store-sheet-in {
+  from {
+    opacity: 0.6;
+    transform: translateY(3rem);
+  }
+}
+@keyframes store-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+}
+@keyframes store-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Menú móvil del header: misma superficie que el header, cae y escalona. */
+.store-menu-panel {
+  border-color: var(--store-surface-line);
+  border-radius: 0 0 1.5rem 1.5rem;
+  background: rgb(250 247 241 / 98%);
+  box-shadow: var(--store-overlay-shadow);
+  backdrop-filter: blur(16px);
+}
+.store-menu-panel li {
+  border-color: var(--store-surface-line);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .store-menu-panel {
+    transform-origin: top center;
+    animation: store-menu-in var(--store-step) var(--store-ease) both;
+  }
+  .store-menu-panel li {
+    animation: store-menu-item-in var(--store-sheet) var(--store-ease) both;
+    animation-delay: calc(var(--item-index, 0) * 35ms + 40ms);
+  }
+}
+@keyframes store-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+@keyframes store-menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem);
+  }
+}
+
+/* Acordeones (FAQ): el contenido se despliega en vez de aparecer de golpe. */
+.store-disclosure summary {
+  transition: color var(--store-fast) var(--store-ease);
+}
+.store-disclosure__icon {
+  color: var(--color-gold-dark);
+  transition: rotate var(--store-step) var(--store-ease);
+}
+.store-disclosure[open] .store-disclosure__icon {
+  rotate: 180deg;
+}
+.store-disclosure[open] summary {
+  color: var(--color-gold-dark);
+}
+@media (hover: hover) and (pointer: fine) {
+  .store-disclosure summary:hover {
+    color: var(--color-gold-dark);
+  }
+}
+@supports selector(::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .store-disclosure {
+      interpolate-size: allow-keywords;
+    }
+    .store-disclosure::details-content {
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      transition:
+        block-size var(--store-sheet) var(--store-ease),
+        opacity var(--store-step) var(--store-ease),
+        content-visibility var(--store-sheet) allow-discrete;
+    }
+    .store-disclosure[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
 }

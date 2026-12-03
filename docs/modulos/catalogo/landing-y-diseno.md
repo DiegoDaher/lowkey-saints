@@ -20,6 +20,16 @@ El layout `src/app/(store)/layout.tsx` monta `StoreShell`, que envuelve la tiend
 
 Definidos en `src/app/globals.css` con `@theme inline` de Tailwind CSS 4: `ink`, `paper`, `bone`, `line`, `muted`, `gold` (con `gold-dark` y `gold-soft`) y `sale`. Tipografías: `font-sans` (Inter), `font-display` (Barlow Condensed) y `font-script` (Kaushan Script). El dorado se reserva para acentos y foco; los textos pequeños usan tonos con contraste suficiente sobre fondos claros. Los estilos de interacción de la tienda están en `src/app/store-interactions.css`.
 
+### Desplegables y animaciones
+
+Todos los desplegables de la tienda comparten superficie (`--store-surface`, borde `--store-surface-line`, sombra `--store-overlay-shadow`) y duraciones (`--store-pop` 180 ms para listas, `--store-sheet` 260 ms para hojas y diálogos), definidas en `:root` de `globals.css`. Son solo CSS; no añaden JS.
+
+- **Selects** (`.store-select`: orden del catálogo y categoría en filtros): pastilla con chevrón dorado. En navegadores con `appearance: base-select` (Chrome/Edge) la lista abierta usa la superficie de la marca, hover `gold-soft` y la opción elegida en `gold-dark`, con entrada fade + desplazamiento. En los demás se ve la lista nativa del sistema, con el control cerrado igual de estilizado. Lightning CSS no acepta `::picker(select):popover-open`; usar `.store-select:open::picker(select)`.
+- **Diálogos** (`.quick-view-dialog`: filtros y vista rápida): hoja inferior que sube en móvil y ventana que aparece con fade + escala desde `md`; backdrop con fade.
+- **Menú móvil** (`.store-menu-panel` en `Header.tsx`): misma superficie translúcida del header, cae y escalona sus enlaces con `--item-index`.
+- **Acordeones** (`.store-disclosure` en FAQ): el contenido se despliega con `::details-content` + `interpolate-size`; donde no hay soporte, abre sin animación.
+- Todo se desactiva con `prefers-reduced-motion`. El admin conserva sus estilos.
+
 ## Cuadrícula y tarjetas
 
 - `ProductGridSkeleton.tsx`: estado de carga del catálogo. Ocho tarjetas fantasma con el mismo marco que `ProductCard` (evita saltos de layout), brillo animado (`catalog-shimmer` en `globals.css`, desactivado con `prefers-reduced-motion`) y el ícono `HoodieThinIcon` al centro. Se anuncia como `role="status"` con el texto «Cargando productos…».

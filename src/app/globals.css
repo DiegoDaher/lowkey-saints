@@ -20,6 +20,13 @@
   --store-fast: 150ms;
   --store-step: 200ms;
   --store-fill: 300ms;
+  /* Overlays: pickers/menus pop, sheets and dialogs slide. */
+  --store-pop: 180ms;
+  --store-sheet: 260ms;
+  --store-surface: #fffcf7;
+  --store-surface-line: #e6dccd;
+  --store-overlay-shadow:
+    0 22px 48px -22px #3f2c2659, 0 6px 16px -8px #63492b1f;
 }
 
 * {
