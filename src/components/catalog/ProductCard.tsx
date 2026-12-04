@@ -9,11 +9,10 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ onQuickView, product }: ProductCardProps) {
-  const badge =
-    product.badge ??
-    (product.compareAtPrice && product.compareAtPrice > product.price
-      ? "Oferta"
-      : undefined);
+  const onSale = Boolean(
+    product.compareAtPrice && product.compareAtPrice > product.price
+  );
+  const badge = product.badge ?? (onSale ? "Oferta" : undefined);
 
   return (
     <article className="product-card store-product-card min-w-0">
@@ -42,19 +41,23 @@ export function ProductCard({ onQuickView, product }: ProductCardProps) {
         </Link>
 
         {badge && (
-          <span className="bg-paper text-ink absolute top-2 left-2 z-10 px-2 py-1 text-[0.58rem] font-bold tracking-[0.1em] uppercase sm:top-3 sm:left-3 sm:px-2.5 sm:text-[0.65rem]">
+          <span
+            className={`absolute top-2 left-2 z-10 rounded-full px-2.5 py-1 text-xs font-bold tracking-[0.06em] uppercase sm:top-3 sm:left-3 ${
+              badge === "Oferta" ? "bg-sale text-paper" : "bg-paper text-ink"
+            }`}
+          >
             {badge}
           </span>
         )}
 
         <button
           aria-label={`Vista rápida de ${product.name}`}
-          className="quick-view-trigger bg-paper/95 text-ink absolute right-2 bottom-2 z-10 inline-flex min-h-11 items-center gap-2 px-3 text-[0.65rem] font-bold tracking-[0.08em] transition-[opacity,transform,background-color] duration-200 sm:right-3 sm:bottom-3"
+          className="quick-view-trigger bg-paper/95 text-ink absolute right-2 bottom-2 z-10 inline-flex size-11 items-center justify-center gap-2 text-xs font-bold tracking-[0.06em] shadow-sm transition-[opacity,transform,background-color] duration-200 sm:right-3 sm:bottom-3 sm:h-auto sm:min-h-11 sm:w-auto sm:px-3"
           onClick={(event) => onQuickView(product, event.currentTarget)}
           type="button"
         >
           <Eye aria-hidden="true" size={16} strokeWidth={1.7} />
-          <span>VISTA RÁPIDA</span>
+          <span className="hidden sm:inline">VISTA RÁPIDA</span>
         </button>
       </div>
 
@@ -67,11 +70,19 @@ export function ProductCard({ onQuickView, product }: ProductCardProps) {
           </h3>
         </Link>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-          <span className={badge === "Agotado" ? "text-muted" : "font-medium"}>
+          <span
+            className={
+              badge === "Agotado"
+                ? "text-muted"
+                : onSale
+                  ? "text-sale font-semibold"
+                  : "font-medium"
+            }
+          >
             {formatPrice(product.price)}
           </span>
-          {product.compareAtPrice && product.compareAtPrice > product.price && (
-            <span className="text-sale text-xs line-through">
+          {onSale && product.compareAtPrice && (
+            <span className="text-muted text-xs line-through">
               {formatPrice(product.compareAtPrice)}
             </span>
           )}

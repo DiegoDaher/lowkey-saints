@@ -79,8 +79,16 @@ export default function VariantSelector({
         aria-labelledby="variant-size-label"
         onKeyDown={onGroupKeyDown}
       >
-        <p id="variant-size-label" className="mb-2">
-          Talla{current ? `: ${current.size}` : ""}
+        <p
+          id="variant-size-label"
+          className="mb-2 text-xs font-semibold tracking-[0.1em] uppercase"
+        >
+          Talla
+          {current && (
+            <span className="text-muted ml-2 font-normal tracking-normal normal-case">
+              {current.size}
+            </span>
+          )}
         </p>
         <div className="-mx-1 flex flex-wrap gap-2 p-1">
           {unique(variants.map((v) => v.size)).map((size) => {
@@ -94,7 +102,7 @@ export default function VariantSelector({
                 aria-pressed={selected}
                 aria-label={`Talla ${size}${out ? ", agotado" : ""}`}
                 onClick={() => pick("size", size)}
-                className={`store-choice border-line min-h-11 min-w-11 border px-3 ${
+                className={`store-choice border-line min-h-11 min-w-11 rounded-xl border px-3 text-sm ${
                   out ? "store-choice--out" : ""
                 }`}
               >
@@ -109,8 +117,16 @@ export default function VariantSelector({
         aria-labelledby="variant-color-label"
         onKeyDown={onGroupKeyDown}
       >
-        <p id="variant-color-label" className="mb-2">
-          Color{current ? `: ${current.color}` : ""}
+        <p
+          id="variant-color-label"
+          className="mb-2 text-xs font-semibold tracking-[0.1em] uppercase"
+        >
+          Color
+          {current && (
+            <span className="text-muted ml-2 font-normal tracking-normal normal-case">
+              {current.color}
+            </span>
+          )}
         </p>
         <div className="-mx-1 flex flex-wrap gap-3 p-1">
           {unique(variants.map((v) => v.color)).map((color) => {

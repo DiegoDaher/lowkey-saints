@@ -116,7 +116,7 @@ export default function QuickViewModal({
         </div>
 
         <div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain p-5 pt-4 md:justify-center md:p-8 md:pl-5 lg:px-12">
-          <p className="text-muted mb-1.5 pr-12 text-[0.65rem] font-semibold tracking-[0.17em] uppercase md:mb-3 md:pr-0">
+          <p className="text-muted mb-1.5 pr-12 text-xs font-semibold tracking-[0.14em] uppercase md:mb-3 md:pr-0">
             {product.category}
           </p>
           <h2
@@ -126,10 +126,18 @@ export default function QuickViewModal({
             {product.name}
           </h2>
           <div className="mt-2 flex items-baseline gap-3 md:mt-3">
-            <span className="font-medium">{formatPrice(product.price)}</span>
+            <span
+              className={
+                product.compareAtPrice && product.compareAtPrice > product.price
+                  ? "text-sale font-semibold"
+                  : "font-medium"
+              }
+            >
+              {formatPrice(product.price)}
+            </span>
             {product.compareAtPrice &&
               product.compareAtPrice > product.price && (
-                <span className="text-sale text-sm line-through">
+                <span className="text-muted text-sm line-through">
                   {formatPrice(product.compareAtPrice)}
                 </span>
               )}
@@ -184,7 +192,7 @@ export default function QuickViewModal({
                 {product.sizes.map((size) => (
                   <button
                     aria-pressed={selectedSize === size}
-                    className={`store-choice min-h-11 min-w-11 border px-3 text-xs transition-colors ${
+                    className={`store-choice min-h-11 min-w-11 rounded-xl border px-3 text-sm transition-colors ${
                       selectedSize === size
                         ? "border-ink bg-ink text-paper"
                         : "border-line"
