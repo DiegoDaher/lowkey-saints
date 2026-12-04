@@ -546,6 +546,16 @@ createServer(async (req, res) => {
     }
   } else if (req.url === "/health") {
     res.end("{}");
+  } else if (
+    email &&
+    !revoked.has(email) &&
+    req.url.startsWith("/functions/v1/api/v1/admin/")
+  ) {
+    // Valid session, route not modelled here: specs mock it in the browser,
+    // so the server-side first load fails softly and the workspace refetches.
+    res
+      .writeHead(503)
+      .end(JSON.stringify({ error: "Not served by the auth fixture" }));
   } else {
     res.writeHead(401).end(JSON.stringify({ message: "Invalid test session" }));
   }
