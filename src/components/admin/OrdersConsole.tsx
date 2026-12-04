@@ -18,6 +18,7 @@ import type {
   OrderStatus,
   OrderHistoryEntry,
 } from "../../../supabase/functions/_shared/contracts";
+import type { Initial } from "./initial-data";
 
 const colors: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "bg-amber-100 text-amber-950",
@@ -102,18 +103,24 @@ function History({ orderId, revision }: { orderId: string; revision: number }) {
   );
 }
 
-export default function OrdersConsole() {
+export default function OrdersConsole({
+  initialOrders,
+}: {
+  initialOrders?: Initial<AdminOrder[]>;
+}) {
   const [accessLost, setAccessLost] = useState(false);
   useEffect(() => {
     const clear = () => setAccessLost(true);
     window.addEventListener("admin-access-lost", clear);
     return () => window.removeEventListener("admin-access-lost", clear);
   }, []);
-  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>(initialOrders?.data ?? []);
   const [filter, setFilter] = useState("");
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialOrders?.data);
   const [error, setError] = useState("");
+  // The server loaded page 1 without a filter; skip that first fetch only.
+  const seeded = useRef(initialOrders?.data ? "1|" : null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -161,8 +168,14 @@ export default function OrdersConsole() {
   );
 
   useEffect(() => {
-    // Fetches external data; defer the loading update to the async task.
-    void Promise.resolve().then(() => load());
+    if (seeded.current === `${page}|${filter}`) {
+      // Seeded by the server: only start the clock for expiry labels.
+      void Promise.resolve().then(() => setNow(Date.now()));
+    } else {
+      seeded.current = null;
+      // Fetches external data; defer the loading update to the async task.
+      void Promise.resolve().then(() => load());
+    }
     const refresh = () => {
       if (document.visibilityState === "visible" && pending.current.size === 0)
         void load(true);
@@ -178,7 +191,7 @@ export default function OrdersConsole() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [load]);
+  }, [load, page, filter]);
 
   async function transition(order: AdminOrder, status: OrderAction) {
     if (
@@ -307,7 +320,7 @@ export default function OrdersConsole() {
                 ))}
               </ul>
               <p>Total $ {order.totalAmount} MXN</p>
-              <p>
+              <p suppressHydrationWarning>
                 Creado: {date(order.createdAt)} · Vencimiento de reserva:{" "}
                 {date(order.expiresAt)}
               </p>

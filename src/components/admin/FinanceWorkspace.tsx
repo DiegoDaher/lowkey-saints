@@ -14,6 +14,12 @@ import type {
   FinancialDashboard,
   FinancialRow,
 } from "../../../supabase/functions/_shared/financial-contracts";
+import {
+  defaultListFilters,
+  listQuery,
+  type Category,
+  type Initial,
+} from "./initial-data";
 const labels = {
   missing: "Sin costo",
   negative: "Pérdida",
@@ -28,23 +34,29 @@ const currency = (value: string | null) =>
         style: "currency",
         currency: "MXN",
       }).format(Number(value));
-export default function FinanceWorkspace() {
-  const [data, setData] = useState<FinancialDashboard | null>(null);
-  const { categories, categoriesError, retryCategories } = useCategories();
-  const [filters, setFilters] = useState({
-    q: "",
-    category: "",
-    state: "active",
-    page: 1,
-  });
+export default function FinanceWorkspace({
+  initialDashboard,
+  initialCategories,
+}: {
+  initialDashboard?: Initial<FinancialDashboard>;
+  initialCategories?: Initial<Category[]>;
+}) {
+  const [data, setData] = useState<FinancialDashboard | null>(
+    initialDashboard?.data ?? null
+  );
+  const { categories, categoriesError, retryCategories } =
+    useCategories(initialCategories);
+  const [filters, setFilters] = useState(defaultListFilters);
   const [drafts, setDrafts] = useState<
     Record<string, { salePrice: string; costPrice: string; version: number }>
   >({});
   const thresholdVersion = useRef(0);
   const [threshold, setThreshold] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialDashboard?.data);
   const [error, setError] = useState("");
+  // Skips refetching the dashboard the server loaded for the initial filters.
+  const seeded = useRef(initialDashboard?.data ? filters : null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -84,17 +96,15 @@ export default function FinanceWorkspace() {
     };
   }, [dirty]);
   useEffect(() => {
+    if (seeded.current === filters && revision === 0) return;
+    seeded.current = null;
     const controller = new AbortController();
     async function load() {
       try {
         const { data: auth } = await supabaseBrowser().auth.getSession();
         if (!auth.session) throw new ApiError(401, "Inicia sesión de nuevo");
-        const query = new URLSearchParams({
-          ...filters,
-          page: String(filters.page),
-        });
         const next = await api<FinancialDashboard>(
-          "/admin/finances/dashboard?" + query,
+          "/admin/finances/dashboard?" + listQuery(filters),
           { signal: controller.signal },
           auth.session.access_token
         );

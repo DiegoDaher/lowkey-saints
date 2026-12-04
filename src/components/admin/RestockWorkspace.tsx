@@ -21,6 +21,7 @@ import {
 } from "@/modules/restock/domain/restock-admin";
 import AdminButton from "./AdminButton";
 import { AdminHeading, AdminLoading } from "./AdminFeedback";
+import type { Initial } from "./initial-data";
 
 const subscriptionColors: Record<string, string> = {
   ACTIVE: "bg-blue-100 text-blue-950",
@@ -66,12 +67,25 @@ async function call<T>(path: string, options: RequestInit = {}) {
   }
 }
 
-export default function RestockWorkspace() {
-  const [filters, setFilters] = useState<RestockFilters>(emptyRestockFilters);
-  const [listing, setListing] = useState<RestockListing>(emptyListing);
+export default function RestockWorkspace({
+  initialListing,
+}: {
+  initialListing?: Initial<unknown>;
+}) {
+  // A copy, so "Limpiar" (which applies emptyRestockFilters) always refetches.
+  const [filters, setFilters] = useState<RestockFilters>(() => ({
+    ...emptyRestockFilters,
+  }));
+  const [listing, setListing] = useState<RestockListing>(() =>
+    initialListing?.data
+      ? normalizeRestockListing(initialListing.data, emptyRestockFilters.page)
+      : emptyListing
+  );
   const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialListing?.data);
   const [error, setError] = useState("");
+  // Skips refetching the page the server loaded for the initial filters.
+  const seeded = useRef(initialListing?.data ? filters : null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const pending = useRef(new Set<string>());
@@ -79,6 +93,8 @@ export default function RestockWorkspace() {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
+    if (seeded.current === filters && revision === 0) return;
+    seeded.current = null;
     const controller = new AbortController();
     async function load() {
       try {
@@ -343,7 +359,7 @@ export default function RestockWorkspace() {
                       </p>
                     </td>
                     <td className="break-all">{row.email}</td>
-                    <td className="whitespace-nowrap">
+                    <td className="whitespace-nowrap" suppressHydrationWarning>
                       {row.createdAt ? formatRestockDate(row.createdAt) : "—"}
                     </td>
                     <td>

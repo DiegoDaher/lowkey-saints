@@ -1,7 +1,13 @@
-import UsersWorkspace from "@/components/admin/UsersWorkspace";
+import UsersWorkspace, {
+  type UsersListing,
+} from "@/components/admin/UsersWorkspace";
 import { requireAdmin } from "@/server/auth/supabase";
+import { loadInitial } from "@/server/admin/initial";
 
 export default async function UsersPage() {
-  const profile = await requireAdmin("roles");
-  return <UsersWorkspace ownId={profile.id} />;
+  const [profile, listing] = await Promise.all([
+    requireAdmin("roles"),
+    loadInitial<UsersListing>("/admin/users?page=1"),
+  ]);
+  return <UsersWorkspace ownId={profile.id} initialListing={listing} />;
 }

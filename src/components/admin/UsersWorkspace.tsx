@@ -7,19 +7,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import type { AdminRole } from "../../../supabase/functions/_shared/admin-access";
+import type { Initial } from "./initial-data";
 
 type User = { id: string; email: string; role: AdminRole; active: boolean };
-type Listing = { users: User[]; page: number; hasMore: boolean };
+export type UsersListing = { users: User[]; page: number; hasMore: boolean };
 
-export default function UsersWorkspace({ ownId }: { ownId: string }) {
-  const [listing, setListing] = useState<Listing>({
-    users: [],
-    page: 1,
-    hasMore: false,
-  });
+export default function UsersWorkspace({
+  ownId,
+  initialListing,
+}: {
+  ownId: string;
+  initialListing?: Initial<UsersListing>;
+}) {
+  const [listing, setListing] = useState<UsersListing>(
+    initialListing?.data ?? { users: [], page: 1, hasMore: false }
+  );
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialListing?.data);
+  // The server loaded page 1; skip that first fetch only.
+  const seeded = useRef(initialListing?.data ? "1|0" : null);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const [operation, setOperation] = useState("");
@@ -44,9 +51,10 @@ export default function UsersWorkspace({ ownId }: { ownId: string }) {
     []
   );
   useEffect(() => {
+    if (seeded.current === `${page}|${version}`) return;
+    seeded.current = null;
     const controller = new AbortController();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Only updates after the asynchronous session/API request settles.
-    void call<Listing>("/admin/users?page=" + page, {
+    void call<UsersListing>("/admin/users?page=" + page, {
       signal: controller.signal,
     })
       .then((value) => {

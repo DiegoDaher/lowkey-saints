@@ -31,32 +31,40 @@ const ProductEditor = dynamic(() => import("./ProductEditor"), {
   loading: EditorLoading,
 });
 import InventoryMatrix from "./InventoryMatrix";
+import {
+  defaultListFilters,
+  listQuery,
+  type Category,
+  type Initial,
+} from "./initial-data";
 const VariantEditor = dynamic(() => import("./VariantEditor"), {
   loading: EditorLoading,
 });
 
-type Listing = { items: CatalogProduct[]; total: number };
+export type Listing = { items: CatalogProduct[]; total: number };
 export default function CatalogWorkspace({
   mode,
+  initialListing,
+  initialCategories,
 }: {
   mode: "productos" | "inventario";
   isAdmin: boolean;
+  initialListing?: Initial<Listing>;
+  initialCategories?: Initial<Category[]>;
 }) {
-  const [listing, setListing] = useState<Listing>({ items: [], total: 0 });
-  const { categories, categoriesError, retryCategories } = useCategories();
-  const [filters, setFilters] = useState({
-    q: "",
-    category: "",
-    state: "active",
-    page: 1,
-  });
+  const [listing, setListing] = useState<Listing>(
+    initialListing?.data ?? { items: [], total: 0 }
+  );
+  const { categories, categoriesError, retryCategories } =
+    useCategories(initialCategories);
+  const [filters, setFilters] = useState(defaultListFilters);
   const [draft, setDraft] = useState<StockDraft>({});
   const [editing, setEditing] = useState<string | null | undefined>();
   const [variants, setVariants] = useState<string | null>(null);
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
   const restoreEditorFocus = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialListing?.data);
   useEffect(() => {
     if (
       editing !== undefined ||
@@ -82,6 +90,9 @@ export default function CatalogWorkspace({
   const [conflict, setConflict] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
   const [revision, setRevision] = useState(0);
+  // The server already loaded the first page for the initial filters object;
+  // any later setFilters creates a new object, so it always refetches.
+  const seeded = useRef(initialListing?.data ? filters : null);
   const dialog = useRef<HTMLDialogElement>(null);
   const bypass = useRef(false);
   const saving = useRef(false);
@@ -111,12 +122,10 @@ export default function CatalogWorkspace({
   );
 
   useEffect(() => {
+    if (seeded.current === filters && revision === 0) return;
+    seeded.current = null;
     const controller = new AbortController();
-    const query = new URLSearchParams({
-      ...filters,
-      page: String(filters.page),
-    });
-    void call<Listing>("/admin/products?" + query, {
+    void call<Listing>("/admin/products?" + listQuery(filters), {
       signal: controller.signal,
     })
       .then((products) => {
