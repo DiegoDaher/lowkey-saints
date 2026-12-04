@@ -33,15 +33,64 @@ Ocultar una sección es solo presentación: cada página vuelve a exigir su perm
 
 ## Componentes compartidos
 
-| Componente                     | Archivo                            | Uso                                                                                                                       |
-| ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `AdminButton`, `AdminLink`     | `AdminButton.tsx`, `AdminLink.tsx` | Botones y enlaces con indicador de carga accesible                                                                        |
-| `AdminHeading`, `AdminLoading` | `AdminFeedback.tsx`                | Encabezados de pantalla y estados de carga                                                                                |
-| `AdminConsole`                 | `AdminConsole.tsx`                 | Pantalla de Inicio: tarjetas de acceso a las secciones permitidas para el rol                                             |
-| `AdminModal`                   | `AdminModal.tsx`                   | Diálogo nativo: fondo inerte, scroll bloqueado, retorno de foco, Escape y confirmación de descarte dentro del mismo modal |
-| `AdminNavigation`              | `AdminNavigation.tsx`              | Menú lateral filtrado por rol                                                                                             |
+| Componente                      | Archivo                            | Uso                                                                                                                       |
+| ------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `AdminButton`, `AdminLink`      | `AdminButton.tsx`, `AdminLink.tsx` | Botones y enlaces con indicador de carga accesible. `AdminButton` acepta `icon`, `iconOnly` y `size="sm"` (ver abajo)     |
+| `AdminBadge`                    | `AdminBadge.tsx`                   | Pastilla de estado con tono `neutral`, `success`, `warning`, `danger` o `info` e ícono opcional                           |
+| `AdminPagination`               | `AdminPagination.tsx`              | Paginación compartida (`<nav>` + Anterior/Siguiente con chevrones). Cada vista pasa su propio texto de posición           |
+| `AdminEmptyState`               | `AdminEmptyState.tsx`              | Estado vacío con ícono, título, texto y acción opcional                                                                   |
+| `ConfirmProvider`, `useConfirm` | `ConfirmDialog.tsx`                | Reemplazo de `window.confirm` basado en promesas, montado en `admin/(protected)/layout.tsx`                               |
+| `AdminHeading`, `AdminLoading`  | `AdminFeedback.tsx`                | Encabezados de pantalla y estados de carga                                                                                |
+| `AdminConsole`                  | `AdminConsole.tsx`                 | Pantalla de Inicio: tarjetas de acceso a las secciones permitidas para el rol                                             |
+| `AdminModal`                    | `AdminModal.tsx`                   | Diálogo nativo: fondo inerte, scroll bloqueado, retorno de foco, Escape y confirmación de descarte dentro del mismo modal |
+| `AdminNavigation`               | `AdminNavigation.tsx`              | Menú lateral filtrado por rol                                                                                             |
 
 Todos viven en `src/components/admin/`. La carga diferida de los editores tiene un fallback local para no suspender ni recargar el catálogo completo.
+
+## Íconos y acciones
+
+Los íconos son de `lucide-react`, siempre con `aria-hidden` y `strokeWidth` 1.75. Medidas: 16 px dentro de botones con texto, 18 px en botones solo ícono y 20–22 px para cerrar o navegar.
+
+| Acción                     | Ícono                        | Acción            | Ícono                        |
+| -------------------------- | ---------------------------- | ----------------- | ---------------------------- |
+| Editar                     | `Pencil`                     | Nuevo / Agregar   | `Plus`                       |
+| Variantes                  | `Layers`                     | Quitar / Eliminar | `Trash2`                     |
+| Archivar / Restaurar       | `Archive` / `ArchiveRestore` | Mover foto        | `ArrowLeft`                  |
+| Guardar / Guardar y cerrar | `Save` / `SaveAll`           | Paginación        | `ChevronLeft`/`ChevronRight` |
+| Descartar / Cancelar       | `Undo2` / `X`                | Confirmar pago    | `BadgeCheck`                 |
+| Reintentar / Recargar      | `RotateCw`                   | Marcar enviado    | `Truck`                      |
+| Buscar / Aplicar filtros   | `Search`                     | Cancelar pedido   | `Ban`                        |
+| Enlace de contraseña       | `KeyRound`                   | Historial         | `History`                    |
+| Alerta / error de pestaña  | `TriangleAlert`              | Crear usuario     | `UserPlus`                   |
+
+Jerarquía:
+
+- **Acciones de fila** en tablas y listas (Editar, Variantes, Archivar, Guardar fila, Reintentar aviso, mover o quitar foto, quitar talla): botón **solo ícono** de 40×40 (34×34 con `size="sm"`). Van agrupadas en `.admin-actions` con `role="group"`.
+- El `aria-label` es obligatorio (el tipo de `AdminButton` lo exige con `iconOnly`). Conserva el nombre completo, por ejemplo «Editar Prenda 1» o «Archivar SKU-1». El mismo texto se muestra como tooltip CSS (`data-tooltip`) al pasar el cursor o enfocar con teclado.
+- **Transiciones de estado irreversibles** (pedidos) y acciones principales de pantalla mantienen ícono + texto.
+- El estado ocupado reemplaza el ícono por el `Spinner`.
+
+## Confirmaciones
+
+`useConfirm()` devuelve `confirm({ title, description?, confirmLabel?, cancelLabel?, tone? })`, que resuelve una `Promise<boolean>`.
+
+- El diálogo es un `<dialog role="alertdialog">` abierto con `showModal()`, así que el navegador atrapa el foco y deja el fondo inerte. Escape cuenta como cancelar.
+- Con `tone: "danger"`, el foco empieza en Cancelar para que Enter nunca destruya nada por accidente.
+- Varias peticiones seguidas se encolan.
+- Fuera del proveedor, por ejemplo en renders aislados, recurre a `window.confirm`.
+
+Se confirma antes de:
+
+- Archivar o restaurar un producto.
+- Archivar una variante.
+- Quitar una foto.
+- Descartar las celdas de inventario o recargar con cambios pendientes.
+- Cambiar el estado de un pedido.
+- Reintentar avisos de reposición.
+- Enviar el enlace de contraseña.
+- Salir de Finanzas con cambios sin guardar.
+
+En Finanzas la navegación se detiene primero y se reanuda (`location.assign` o `requestSubmit`) solo si la persona acepta descartar.
 
 ## Comportamiento de datos
 
@@ -55,10 +104,13 @@ Todos viven en `src/components/admin/`. La carga diferida de los editores tiene 
 ## Accesibilidad y carga
 
 - El foco de los campos se dibuja sobre su propio borde. Botones, enlaces, casillas y otros controles conservan un indicador de teclado visible.
+- El estado nunca depende solo del color: las insignias siempre llevan texto y, en alertas, un ícono.
+- Los estados vacíos usan `AdminEmptyState` en lugar de un párrafo suelto. Los `role="alert"` y `role="status"` solo se renderizan cuando tienen contenido.
 - Las pantallas y cargas iniciales usan las estrellas de `Loader` (`src/components/ui/Loader.tsx`); `Spinner` (`src/components/ui/Spinner.tsx`) se usa en botones y actualizaciones pequeñas. Ambos, igual que las animaciones, respetan el movimiento reducido.
 
 ## Pruebas
 
 - `tests/admin-dashboard.browser.spec.ts`: escritorio y móvil, ausencia de consultas operativas en Inicio, carga y actualización de inventario, foco de campos y reintento de reposición.
 - `tests/admin-modals.browser.spec.ts`, `tests/loader.browser.spec.ts`.
+- Las confirmaciones se prueban sobre el diálogo propio: `page.getByRole("alertdialog").getByRole("button", { name: "…" })`, no con `page.on("dialog")`.
 - Las pruebas navegan con el prefijo público `/140210` y comprueban que `/admin` devuelve 404.
