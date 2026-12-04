@@ -217,7 +217,10 @@ export async function mediaIntegration(db: PrismaClient) {
   await db.adminProfile.create({ data: { id: actor, role: "ADMIN" } });
   const handler = createApiHandler(db, {
     auth: {
-      getUser: async () => ({ data: { user: { id: actor } }, error: null }),
+      getClaims: async () => ({
+        data: { claims: { sub: actor } },
+        error: null,
+      }),
     },
     storage: {
       from: () => ({

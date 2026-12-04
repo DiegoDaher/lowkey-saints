@@ -38,16 +38,16 @@ Requiere `stock:write` (ADMIN y OPERATOR). OPERATOR consulta y actualiza existen
 
 Prefijo: `/functions/v1/api/v1`. Las Server Actions de `src/modules/inventory/application/actions.ts` (`saveProduct`, `setProductArchived`, `saveVariant`, `updateStock`) autentican, autorizan y validan antes de llamar a la API con el token del usuario. Prisma y las credenciales privilegiadas solo existen en el backend.
 
-| Método y ruta               | Permiso       | Contrato                                                                                                                                     |
-| --------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /admin/products`       | catalog:read  | `state=active\|archived\|all`; si se omite equivale a `all` (compatibilidad).                                                                |
-| `GET /admin/products/:id`   | catalog:read  | Detalle completo con complementos (lo carga el editor al abrirse).                                                                           |
-| `POST /admin/products`      | catalog:write | Crear producto.                                                                                                                              |
-| `PUT /admin/products/:id`   | catalog:write | Editar producto con versión optimista obligatoria.                                                                                           |
-| `PATCH /admin/products/:id` | catalog:write | `{ version, isArchived }`: archivar o restaurar.                                                                                             |
-| `POST /admin/variants`      | catalog:write | Crear variante (stock 0).                                                                                                                    |
-| `PATCH /admin/variants/:id` | catalog:write | Talla, color, hexadecimal, SKU y estado, con versión obligatoria. No cambia el stock ni el producto propietario.                             |
-| `PATCH /admin/stock`        | stock:write   | `{ changes: [{ id, version, stock }] }`. Transacción serializable, versiones optimistas, enteros 0–100000, rollback completo ante conflicto. |
+| Método y ruta               | Permiso       | Contrato                                                                                                                                                                                     |
+| --------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/products`       | catalog:read  | `state=active\|archived\|all`; si se omite equivale a `all` (compatibilidad). Listado y conteo corren en paralelo; Prisma usa `relationJoins` (un JOIN en vez de una consulta por relación). |
+| `GET /admin/products/:id`   | catalog:read  | Detalle completo con complementos (lo carga el editor al abrirse).                                                                                                                           |
+| `POST /admin/products`      | catalog:write | Crear producto.                                                                                                                                                                              |
+| `PUT /admin/products/:id`   | catalog:write | Editar producto con versión optimista obligatoria.                                                                                                                                           |
+| `PATCH /admin/products/:id` | catalog:write | `{ version, isArchived }`: archivar o restaurar.                                                                                                                                             |
+| `POST /admin/variants`      | catalog:write | Crear variante (stock 0).                                                                                                                                                                    |
+| `PATCH /admin/variants/:id` | catalog:write | Talla, color, hexadecimal, SKU y estado, con versión obligatoria. No cambia el stock ni el producto propietario.                                                                             |
+| `PATCH /admin/stock`        | stock:write   | `{ changes: [{ id, version, stock }] }`. Transacción serializable, versiones optimistas, enteros 0–100000, rollback completo ante conflicto.                                                 |
 
 - Se rechazan cambios de stock sobre productos o variantes archivados.
 - Reponer desde cero mantiene el outbox transaccional que dispara los avisos de reposición (ver [Restock y notificaciones](../pedidos/restock-y-notificaciones.md)).

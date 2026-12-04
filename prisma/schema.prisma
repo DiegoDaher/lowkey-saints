@@ -8,6 +8,7 @@ generator client {
   runtime             = "deno"
   moduleFormat        = "esm"
   importFileExtension = "ts"
+  previewFeatures     = ["relationJoins"]
 }
 
 enum Role {
