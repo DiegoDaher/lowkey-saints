@@ -3,11 +3,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown, Clock, MapPin, MessageCircle, Ruler } from "lucide-react";
 import ProductImage from "@/components/catalog/ProductImage";
+import { ProductCard } from "@/components/catalog/ProductCard";
+import { catalogProduct } from "@/lib/catalog-product";
 import ProductImageModal from "./ProductImageModal";
 import type { CatalogProduct } from "../../../supabase/functions/_shared/contracts";
 import { useCart } from "./CartProvider";
 import { formatCents } from "@/lib/format-price";
-import { toCents } from "@/modules/orders/domain/cart";
+import { cartLineFor, toCents } from "@/modules/orders/domain/cart";
 import StoreAction from "@/components/ui/StoreAction";
 import VariantSelector from "@/modules/catalog/ui/components/VariantSelector";
 import StockAlertBadge from "@/modules/catalog/ui/components/StockAlertBadge";
@@ -56,16 +58,7 @@ export default function ProductDetail({
 
   function addToCart() {
     if (!v || !checkStock(v, 1, inCart).canPurchase) return;
-    cart.add({
-      variantId: v.id,
-      slug: p.slug,
-      name: p.name,
-      size: v.size,
-      color: v.color,
-      image: p.images[0]?.url,
-      priceCents: toCents(p.salePrice),
-      maxQuantity: stock.available,
-    });
+    cart.add(cartLineFor(p, v, stock.available));
     setMessage("Agregado a tu bolsa");
   }
 
@@ -344,40 +337,11 @@ export default function ProductDetail({
           </h2>
           <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6">
             {p.complements.map(({ complementary: c }) => (
-              <Link
-                className="product-card store-product-card block min-w-0"
+              <ProductCard
                 key={c.id}
-                href={"/productos/" + c.slug}
-              >
-                <div className="store-card-media relative aspect-[4/5] overflow-hidden">
-                  <ProductImage
-                    unoptimized
-                    className="product-card__primary store-product-image object-contain"
-                    sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
-                    src={c.images[0]?.url || "/images/hero-editorial.svg"}
-                    alt={c.name}
-                  />
-                  {c.images[1] && (
-                    <ProductImage
-                      unoptimized
-                      className="product-card__alternate store-product-image object-contain"
-                      sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
-                      src={c.images[1].url}
-                      alt={`${c.name}, vista alternativa`}
-                    />
-                  )}
-                </div>
-                <div className="pt-3 sm:pt-4">
-                  <p className="font-display line-clamp-2 text-base leading-5 font-semibold tracking-[0.04em] uppercase sm:text-lg">
-                    <span className="store-product-name store-link">
-                      {c.name}
-                    </span>
-                  </p>
-                  <p className="mt-1 text-sm font-medium tabular-nums">
-                    {formatCents(toCents(c.salePrice))}
-                  </p>
-                </div>
-              </Link>
+                product={catalogProduct(c)}
+                variant="compact"
+              />
             ))}
           </div>
         </section>

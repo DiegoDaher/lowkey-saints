@@ -445,6 +445,38 @@
 .product-card .quick-view-trigger {
   border-radius: 2rem;
 }
+/* Card badges: one shape and type scale for Nuevo / Drop / -NN% / Agotado. */
+.store-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 8px #362b1712;
+}
+.store-badge--neutral {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+}
+.store-badge--sale {
+  background: var(--color-sale);
+  color: var(--color-paper);
+}
+.store-badge--sold-out {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.product-card--sold-out .store-product-image {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
 .store-action {
   border-radius: 999px;
   box-shadow: 0 5px 14px #362b1710;
@@ -687,6 +719,18 @@
 .store-stepper .store-icon:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+.store-icon--danger {
+  color: var(--color-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .store-icon--danger:hover:not(:disabled) {
+    color: var(--color-sale);
+    background: color-mix(in srgb, var(--color-sale) 8%, transparent);
+  }
+}
+.store-icon--danger:focus-visible {
+  color: var(--color-sale);
 }
 
 /* ---------------------------------------------------------------------------

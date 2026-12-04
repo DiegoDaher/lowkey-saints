@@ -47,6 +47,32 @@ export const subtotalCents = (items: CartLine[]) =>
 export const itemCount = (items: CartLine[]) =>
   items.reduce((sum, line) => sum + line.quantity, 0);
 
+/**
+ * Builds the line a product page or quick view adds to the cart. Shared so
+ * both entry points store the same image, price and stock snapshot.
+ */
+export function cartLineFor(
+  product: {
+    slug: string;
+    name: string;
+    salePrice: string;
+    images: { url: string }[];
+  },
+  variant: { id: string; size: string; color: string },
+  available: number
+): Omit<CartLine, "quantity"> {
+  return {
+    variantId: variant.id,
+    slug: product.slug,
+    name: product.name,
+    size: variant.size,
+    color: variant.color,
+    image: product.images[0]?.url,
+    priceCents: toCents(product.salePrice),
+    maxQuantity: available,
+  };
+}
+
 export function addLine(
   state: CartState,
   line: Omit<CartLine, "quantity">,

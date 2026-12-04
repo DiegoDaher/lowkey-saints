@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Info, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import ProductImage from "@/components/catalog/ProductImage";
 import { formatCents } from "@/lib/format-price";
 import {
@@ -46,7 +46,7 @@ export default function CartItemRow({
           <ProductImage sizes="80px" src={line.image} alt="" />
         ) : (
           <div className="text-muted flex h-full items-center justify-center">
-            <ShoppingBag aria-hidden="true" size={22} strokeWidth={1.4} />
+            <ShoppingBag aria-hidden="true" size={22} strokeWidth={1.75} />
           </div>
         )}
       </div>
@@ -54,11 +54,12 @@ export default function CartItemRow({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {name}
-            <p className="text-muted text-sm">
+            <p className="text-muted text-sm tabular-nums">
               {line.size} / {line.color} · {formatCents(line.priceCents)}
             </p>
           </div>
-          <p className="shrink-0 font-semibold" aria-label="Total de línea">
+          <p className="shrink-0 font-semibold tabular-nums">
+            <span className="sr-only">Total de línea: </span>
             {formatCents(lineTotal(line))}
           </p>
         </div>
@@ -71,15 +72,11 @@ export default function CartItemRow({
             <button
               type="button"
               className="store-icon flex size-11 items-center justify-center"
-              aria-label={
-                line.quantity === 1
-                  ? `Quitar ${label}`
-                  : `Disminuir cantidad de ${label}`
-              }
-              disabled={disabled}
+              aria-label={`Disminuir cantidad de ${label}`}
+              disabled={disabled || line.quantity <= 1}
               onClick={() => onQuantity(line.quantity - 1)}
             >
-              <Minus aria-hidden="true" size={16} />
+              <Minus aria-hidden="true" size={16} strokeWidth={1.75} />
             </button>
             <span
               className="min-w-8 text-center tabular-nums"
@@ -94,21 +91,24 @@ export default function CartItemRow({
               disabled={disabled || atLimit}
               onClick={() => onQuantity(line.quantity + 1)}
             >
-              <Plus aria-hidden="true" size={16} />
+              <Plus aria-hidden="true" size={16} strokeWidth={1.75} />
             </button>
           </div>
           {atLimit && (
-            <span className="text-muted text-xs">Máximo disponible</span>
+            <span className="text-muted inline-flex items-center gap-1 text-xs">
+              <Info aria-hidden="true" size={13} strokeWidth={1.75} />
+              Máximo disponible
+            </span>
           )}
           <button
             type="button"
-            className="store-link inline-flex min-h-11 items-center gap-1 text-sm"
+            className="store-icon store-icon--danger ml-auto flex size-11 items-center justify-center"
             aria-label={`Quitar ${label} de la bolsa`}
+            title="Quitar de la bolsa"
             disabled={disabled}
             onClick={onRemove}
           >
-            <Trash2 aria-hidden="true" size={14} />
-            Quitar
+            <Trash2 aria-hidden="true" size={17} strokeWidth={1.75} />
           </button>
         </div>
       </div>
