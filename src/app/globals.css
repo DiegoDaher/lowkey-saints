@@ -92,7 +92,8 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-gold);
+  /* gold-dark: gold alone is ~2.2:1 on white, below the 3:1 non-text minimum. */
+  outline: 2px solid var(--color-gold-dark);
   outline-offset: 4px;
 }
 

@@ -20,10 +20,34 @@ const kaushanScript = Kaushan_Script({
   weight: "400",
 });
 
+function siteUrl() {
+  try {
+    return new URL(process.env.SITE_URL || "http://localhost:3000");
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
+const description =
+  "Prendas esenciales y drops independientes. Descubre la colección más reciente de Lowkey Saints.";
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: "Lowkey Saints — Streetwear con propósito",
-  description:
-    "Prendas esenciales y drops independientes. Descubre la colección más reciente de Lowkey Saints.",
+  description,
+  openGraph: {
+    type: "website",
+    locale: "es_MX",
+    siteName: "Lowkey Saints",
+    title: "Lowkey Saints — Streetwear con propósito",
+    description,
+    images: [
+      {
+        url: "/images/editorial/essentials-bone.webp",
+        alt: "Hoodie Essentials color hueso de Lowkey Saints",
+      },
+    ],
+  },
   icons: {
     icon: [{ url: "/lowkey%20Saints%20Imagen.png", type: "image/png" }],
     apple: [{ url: "/lowkey%20Saints%20Imagen.png", type: "image/png" }],

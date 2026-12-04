@@ -257,9 +257,15 @@
     transform: translateY(0);
   }
 }
+/* The title is the likely LCP element: it slides in but is never transparent. */
+@keyframes store-rise {
+  from {
+    transform: translateY(12px);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .store-hero-title {
-    animation: store-enter 700ms var(--store-ease) both;
+    animation: store-rise 700ms var(--store-ease) both;
   }
   .store-hero-lead {
     animation: store-enter 600ms 150ms var(--store-ease) both;
@@ -317,9 +323,9 @@
   z-index: 2;
 }
 .store-eyebrow {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.19em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #715638;
 }
@@ -345,8 +351,8 @@
 }
 .store-hero-note {
   margin-top: 2rem;
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #715f49;
 }
@@ -401,14 +407,6 @@
   letter-spacing: 0.13em;
   transform: rotate(12deg);
   box-shadow: 0 10px 25px #3f2c2626;
-}
-.store-hero-caption {
-  position: absolute;
-  bottom: -1rem;
-  left: 5%;
-  color: #715638;
-  font-size: 0.6rem;
-  letter-spacing: 0.16em;
 }
 .store-catalog {
   --catalog-gutter: 1rem;
@@ -522,27 +520,28 @@
     gap: 1.5rem;
   }
   .store-hero-title {
-    font-size: clamp(4.5rem, 16vw, 7rem);
+    margin-top: 1rem;
+    font-size: clamp(3.5rem, 15vw, 6rem);
   }
   .store-hero-lead {
+    margin-top: 1.25rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+  .store-hero-action {
     margin-top: 1.5rem;
-    font-size: 0.9rem;
   }
   .store-hero-note {
-    font-size: 0.55rem;
+    margin-top: 1.5rem;
   }
   .store-hero-collage {
-    height: clamp(300px, 80vw, 500px);
+    height: clamp(260px, 72vw, 460px);
     margin: 0 1rem;
   }
   .store-hero-stamp {
     width: 5rem;
     height: 5rem;
-    font-size: 0.6rem;
-  }
-  .store-hero-caption {
-    bottom: 0;
-    font-size: 0.5rem;
+    font-size: 0.65rem;
   }
   .store-toolbar {
     gap: 0.5rem;
@@ -597,6 +596,30 @@
 }
 .store-choice--out::after {
   opacity: 0.35;
+}
+
+/* PDP mobile buy bar: same translucent surface as the header. */
+.store-buy-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--store-surface-line);
+  background: rgb(250 247 241 / 94%);
+  box-shadow: 0 -8px 24px rgb(64 44 23 / 8%);
+  backdrop-filter: blur(16px);
+}
+.store-buy-bar .store-action {
+  min-height: 2.75rem;
+  padding-block: 0.7rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .store-buy-bar {
+    animation: store-sheet-in var(--store-sheet) var(--store-ease) both;
+  }
 }
 
 /* PDP-04 side-cart: right drawer, slides in without blocking scroll abruptly. */
