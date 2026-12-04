@@ -34,28 +34,28 @@ export async function supabaseServer() {
   });
 }
 
-export const getAdminProfile = cache(async (): Promise<AdminProfile> => {
+/**
+ * Access token of the current request's session, read from the cookies the
+ * proxy already refreshed. It is only a transport credential: the API verifies
+ * it on every call, so no extra Auth round trip is made here.
+ */
+export const getAdminToken = cache(async (): Promise<string> => {
   const client = await supabaseServer();
-  const {
-    data: { user },
-    error,
-  } = await client.auth.getUser();
-  if (error || !user) throw new ApiError(401, "Inicia sesión");
-  // getSession supplies the transport token only; getUser and the API validate it.
   const {
     data: { session },
   } = await client.auth.getSession();
   if (!session) throw new ApiError(401, "Inicia sesión");
+  return session.access_token;
+});
+
+export const getAdminProfile = cache(async (): Promise<AdminProfile> => {
+  // /admin/me verifies the JWT and loads the profile in a single call.
   const profile = await api<AdminProfile>(
     "/admin/me",
     {},
-    session.access_token
+    await getAdminToken()
   );
-  if (
-    profile.id !== user.id ||
-    !profile.active ||
-    !hasPermission(profile.role, "session")
-  )
+  if (!profile.active || !hasPermission(profile.role, "session"))
     throw new ApiError(403, "No tienes acceso administrativo");
   return profile;
 });

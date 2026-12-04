@@ -12,12 +12,12 @@ Acceso privado al backoffice con Supabase Auth, protección perimetral de rutas 
 
 ## Flujo de una petición protegida
 
-1. **Proxy** (`src/proxy.ts`): refresca las cookies de sesión con `@supabase/ssr` y bloquea a los visitantes sin usuario.
-2. **Layout protegido** (`admin/(protected)/layout.tsx`): `requireAdmin()` valida el usuario, consulta `GET /v1/admin/me` y exige un perfil activo.
-3. **Página**: cada página llama a `requireAdmin("<permiso>")`. Sin sesión se responde 401 (`unauthorized()`); sin perfil o sin permiso se redirige a `/140210/sin-acceso`.
-4. **API** (Edge Function `api`): vuelve a validar el token con Supabase Auth, el perfil activo y el permiso explícito del método y la ruta (`adminPermission` en `supabase/functions/_shared/admin-access.ts`). **Una operación no registrada se deniega.**
+1. **Proxy** (`src/proxy.ts`): refresca las cookies de sesión con `@supabase/ssr` y bloquea a los visitantes sin usuario. Usa `auth.getClaims()`, que verifica el JWT localmente contra el JWKS en caché si el proyecto firma con claves asimétricas. Con el secreto HS256 heredado hace la misma llamada a Auth que `getUser()`.
+2. **Layout protegido** (`admin/(protected)/layout.tsx`): `requireAdmin()` toma el token de la sesión (`getAdminToken`) y consulta `GET /v1/admin/me`, que verifica el token y exige un perfil activo en una sola llamada.
+3. **Página**: cada página llama a `requireAdmin("<permiso>")` en paralelo con la carga de sus datos iniciales (`loadInitial`, ver [Interfaz del panel](./interfaz-del-panel.md#comportamiento-de-datos)). Sin sesión se responde 401 (`unauthorized()`); sin perfil o sin permiso se redirige a `/140210/sin-acceso`.
+4. **API** (Edge Function `api`): verifica el token con `auth.getClaims()`, consulta el perfil activo en cada petición (una desactivación aplica de inmediato) y comprueba el permiso explícito del método y la ruta (`adminPermission` en `supabase/functions/_shared/admin-access.ts`). **Una operación no registrada se deniega.** Las respuestas incluyen `Server-Timing` (`auth`, `profile`, `query`, `serialize`, `total`) para diagnosticar latencia desde la pestaña Network.
 
-`getAdminProfile` (`src/server/auth/supabase.ts`) usa React `cache` para leer el perfil una sola vez por render, sin guardar permisos entre solicitudes.
+`getAdminToken` y `getAdminProfile` (`src/server/auth/supabase.ts`) usan React `cache` para leer el token y el perfil una sola vez por render, sin guardar permisos entre solicitudes. Las Server Actions de catálogo, inventario y finanzas (`mutate` en `src/modules/inventory/application/actions.ts`) envían el token directamente: la API valida el permiso y cada pantalla recarga su lista tras guardar, sin `revalidatePath`.
 
 ## Roles y permisos
 
