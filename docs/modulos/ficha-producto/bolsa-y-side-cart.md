@@ -47,6 +47,15 @@ Componentes compartidos por el drawer y `/bolsa` (`src/modules/orders/ui/compone
 
 Los componentes compartidos de la tienda que no pertenecen a un módulo viven en `src/shared/ui`.
 
+## Página `/bolsa`
+
+`src/app/(store)/bolsa/page.tsx`, con el mismo encabezado que las páginas de ayuda (eyebrow y h1 en mayúsculas):
+
+- **Con artículos**: dos columnas desde `lg`. A la izquierda, el aviso de retención, las líneas y «← Seguir comprando». A la derecha, la tarjeta **Resumen** (fija con `sticky`) con subtotal y número de piezas, entrega «Se coordina por WhatsApp», total estimado y el formulario.
+- **Formulario**: etiquetas «Nombre» y «Teléfono» (las pruebas las buscan con `exact`), inputs en pastilla de 16 px en móvil (evita el zoom de iOS), `autocomplete="name"` y `autocomplete="tel"`. El `role="alert"` solo aparece cuando hay error.
+- **Vacía**: ícono `HoodieThinIcon`, «Tu bolsa está vacía.» y «Ver colección» → `/#catalogo`.
+- **Recibo**: número y estado del pedido, total confirmado, fecha límite de la reserva y «Continuar en WhatsApp».
+
 ## Relación con el pedido
 
 La bolsa no reserva stock. Al enviar el formulario de `/bolsa`, la API vuelve a validar existencias y precios y reserva durante 24 horas (ver [Creación de pedidos y WhatsApp](../pedidos/creacion-y-whatsapp.md)). El contrato `POST /v1/orders` no cambió con PDP-04.

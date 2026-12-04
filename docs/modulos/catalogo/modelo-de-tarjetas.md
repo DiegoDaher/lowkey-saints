@@ -26,7 +26,7 @@ Quedan fuera los materiales, especificaciones, medidas, SKU, versiones y datos f
   - `price`: `Number(salePrice)`; moneda fija `MXN`.
   - `images.primary`: la primera imagen o `/images/hero-editorial.svg` (ver [Landing y diseño](./landing-y-diseno.md#recursos)); `alternate`: la segunda.
   - `sizes` y `colors`: valores únicos de las variantes.
-  - `badge`: «Agotado» si todas las variantes tienen stock 0.
+  - `badge`: «Agotado» si todas las variantes tienen stock 0. En la práctica `GET /v1/products` ya no devuelve productos agotados (ver [Filtros y búsqueda](./filtros-y-busqueda.md#lógica-getcatalogfilteredusecasets)), así que esta insignia solo aparece con datos de prueba o si el stock cambia entre la consulta y el render.
 
 ## Índices (`prisma/schema.prisma`)
 

@@ -29,7 +29,7 @@ Estructura visual, navegación y componentes compartidos del panel. No cambia co
 Ocultar una sección es solo presentación: cada página vuelve a exigir su permiso con `requireAdmin("<permiso>")` y la API lo valida de nuevo (ver [Autenticación y acceso](./autenticacion-y-acceso.md)).
 
 - El inicio muestra accesos operativos sin consultar listados.
-- Los enlaces del panel no precargan rutas automáticamente.
+- Los enlaces del panel no precargan rutas automáticamente: el layout protegido llama a `/admin/me`, así que cada precarga costaría una llamada a la API y competiría con la carga real. Cada enlace muestra su propio spinner mientras navega.
 
 ## Componentes compartidos
 
@@ -45,7 +45,10 @@ Todos viven en `src/components/admin/`. La carga diferida de los editores tiene 
 
 ## Comportamiento de datos
 
-- Catálogo y Finanzas cargan las categorías al montarse, con reintento independiente (`useCategories.ts`).
+- **Carga inicial en el servidor.** Productos, Inventario, Órdenes, Finanzas, Reposición y Usuarios piden su primera página (y las categorías, donde hay filtro por categoría) desde `page.tsx` con `loadInitial` (`src/server/admin/initial.ts`), en paralelo con `requireAdmin`. Mientras tanto se ve solo la animación de `loading.tsx`. Después la barra de búsqueda y las tarjetas o la tabla aparecen juntas.
+- Cada workspace recibe esos datos como `initial*` (tipo `Initial<T>` y filtros por defecto en `initial-data.ts`) y omite su primer fetch. Si la carga inicial falla con un error que no es de acceso, el workspace vuelve a pedir los datos desde el navegador al montarse.
+- Los cambios de filtro, página o reintento se piden desde el cliente. La barra sigue visible y solo la lista muestra el `Spinner` de actualización.
+- Las categorías tienen reintento independiente (`useCategories.ts`).
 - Las actualizaciones conservan el contenido visible mientras cargan.
 - Órdenes evita consultas de fondo simultáneas, agrupa los eventos de foco y visibilidad cercanos, y refresca cada 30 segundos solo con la pestaña visible.
 

@@ -4,18 +4,30 @@
 
 Vista detallada de una prenda: galería con zoom, selector de variantes, compra, textos editoriales, guía de tallas y «Completa el look».
 
-> **Diferencia con la especificación original:** la ruta es `src/app/(store)/productos/[slug]/page.tsx`, no `(public)/producto/[slug]`. No hay acordeones de envío ni de cuidados. La información de entrega está en `/envios` y `/preguntas-frecuentes`; las instrucciones de cuidado no aparecen en ninguna página (lo más cercano es el texto de «Materiales» de la ficha).
+> **Diferencia con la especificación original:** la ruta es `src/app/(store)/productos/[slug]/page.tsx`, no `(public)/producto/[slug]`. No hay acordeones de envío ni de cuidados: la entrega se resume en el bloque de confianza y el detalle está en `/envios` y `/preguntas-frecuentes`. Las instrucciones de cuidado no aparecen en ninguna página (lo más cercano es el texto de «Materiales» de la ficha).
 
 ## Estructura de la página
 
 `src/components/shop/ProductDetail.tsx` (Client Component), en orden:
 
-1. **Galería**: imagen principal y miniaturas de todas las fotos (`p.images`). Al pulsar una miniatura cambia la principal; al pulsar la principal («Ampliar imagen», cursor `zoom-in`) se abre el visor.
-2. **Nombre, precio** (formateado desde centavos) **y descripción**, seguidos del selector de variantes con su alerta de disponibilidad (ver [Variantes y disponibilidad](./variantes-y-disponibilidad.md)).
-3. **Botón «Agregar a la bolsa»**, que abre el side-cart (ver [Bolsa y side-cart](./bolsa-y-side-cart.md)). Si la variante está agotada, aparece el formulario «Avísame cuando vuelva» ([Restock](../pedidos/restock-y-notificaciones.md)).
-4. **Materiales** y **Especificaciones**: se muestran solo si tienen contenido, con el estilo `.store-receipt` (borde dorado a la izquierda).
-5. **Guía de tallas · cm**: tabla de `measurements` (pecho, cintura y cadera por talla) y, si existe, «Modelo: &lt;altura&gt; cm · Talla &lt;talla&gt;».
-6. **Completa el look**: tarjetas de los complementos con enlace a su ficha (`/productos/<slug>`). Solo aparece si hay complementos.
+1. **Migas de pan**: Catálogo / categoría / producto. «Catálogo» limpia los filtros (`resetFilters`) y la categoría filtra el catálogo (`setCategory`) antes de ir a `/#catalogo`.
+2. **Galería**: imagen principal y miniaturas redondeadas, que solo se muestran si hay más de una foto. Al pulsar una miniatura cambia la principal; al pulsar la principal («Ampliar imagen», cursor `zoom-in`) se abre el visor. Desde `md` la galería queda fija (`sticky`) mientras se desplaza la columna de compra.
+3. **Encabezado**: categorías como eyebrow, nombre (`text-4xl sm:text-5xl`, `text-balance`) y precio en `font-display`. Luego la descripción y el selector de variantes con su alerta de disponibilidad (ver [Variantes y disponibilidad](./variantes-y-disponibilidad.md)).
+4. **Botón «Agregar a la bolsa»**, que abre el side-cart (ver [Bolsa y side-cart](./bolsa-y-side-cart.md)). Si la variante está agotada, aparece el formulario «Avísame cuando vuelva» ([Restock](../pedidos/restock-y-notificaciones.md)).
+5. **Bloque de confianza**: entrega en los puntos de `PICKUP_POINTS` (`src/lib/store-contact.ts`, con enlace a `/envios`), pago por WhatsApp y apartado de 24 horas.
+6. **Materiales**, **Especificaciones** y **Guía de tallas · cm**: acordeones `.store-disclosure` (la misma animación que la FAQ), cerrados por defecto. Cada uno se muestra solo si tiene contenido. La guía es una tabla con scroll horizontal (pecho, cintura y cadera por talla) y, si existe, «Modelo: &lt;altura&gt; cm · usa talla &lt;talla&gt;».
+7. **Completa el look**: cuadrícula con el mismo marco que `ProductCard` (imagen alternativa al pasar el cursor) y enlace a la ficha (`/productos/<slug>`). Solo aparece si hay complementos.
+8. **Barra de compra en móvil** (`.store-buy-bar`, solo `< md`): nombre, precio, variante y «Agregar». Aparece mientras el botón principal está fuera de pantalla (`IntersectionObserver` con 96 px de margen inferior, para que nunca lo tape). Es un atajo visual: lleva `aria-hidden` y su botón `tabIndex={-1}`, porque el botón principal ya es el control accesible. Así las pruebas tampoco encuentran dos botones «Agregar a la bolsa».
+
+El precio de oferta (`compareAtPrice`) no se muestra en la ficha: `CatalogProduct` no lo incluye.
+
+## Página y metadatos
+
+`src/app/(store)/productos/[slug]/page.tsx` carga el producto con `loadProduct` (envuelto en `React.cache`, compartido por `generateMetadata` y la página):
+
+- Si la API responde 404, llama a `notFound()` (la página 404 global).
+- Ante otro error, muestra `InfoPage` con el mensaje y «Volver al catálogo».
+- `generateMetadata`: título `<nombre> — Lowkey Saints`, descripción (160 caracteres) y Open Graph con la primera imagen. Las URL relativas se resuelven con `metadataBase` (`SITE_URL`) del layout raíz.
 
 ## Visor con zoom
 

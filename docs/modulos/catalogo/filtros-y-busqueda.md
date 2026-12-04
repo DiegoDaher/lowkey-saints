@@ -38,7 +38,7 @@ Respuesta: `{ items, total, page, pages }` con 24 productos por página (`CATALO
 
 ## Lógica (`GetCatalogFilteredUseCase.ts`)
 
-- `catalogWhere`: siempre `isArchived: false`; añade categoría, `q`, rango de `salePrice` y, para talla/color, exige **una misma variante** no archivada que cumpla ambos.
+- `catalogWhere`: siempre `isArchived: false` y al menos **una variante no archivada con `stock > 0`**, así que los productos agotados no aparecen en el catálogo (siguen accesibles por su URL `/productos/[slug]`, donde se puede pedir aviso de reposición). Añade categoría, `q`, rango de `salePrice` y, para talla/color, exige que **esa misma variante con stock** cumpla ambos.
 - `catalogOrderBy`: `createdAt desc` o `salePrice asc/desc`, siempre con `id` como desempate para que la paginación sea estable.
 - `domain/CatalogFilters.ts` define los tipos y la interfaz `ICatalogRepository`; la implementación es `PrismaCatalogRepository`.
 
