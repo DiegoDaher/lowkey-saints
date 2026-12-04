@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import AdminButton from "./AdminButton";
+import { X } from "lucide-react";
 /** Native dialog supplies focus containment and makes the background inert. */
 export default function AdminModal({
   title,
@@ -75,12 +76,12 @@ export default function AdminModal({
         </div>
         <AdminButton
           type="button"
+          iconOnly
+          icon={X}
           disabled={busy}
           onClick={requestClose}
           aria-label="Cerrar editor"
-        >
-          Cerrar
-        </AdminButton>
+        />
       </div>
       <div hidden={confirm} className="admin-modal-editor">
         {navigation}
