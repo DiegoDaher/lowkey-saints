@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import AdminModal from "./AdminModal";
 import AdminButton from "./AdminButton";
+import { RotateCw, Save, SaveAll, TriangleAlert, Undo2 } from "lucide-react";
 import ProductMediaEditor, { type ProductPhoto } from "./ProductMediaEditor";
 import ProductDetailsSection from "./ProductDetailsSection";
 import ProductLookSection from "./ProductLookSection";
@@ -204,8 +205,12 @@ export default function ProductEditor({
         >
           {label}
           {Object.keys(errors).some((key) => fieldSection[key] === i) && (
-            <span className="admin-tab-error" aria-label="Contiene errores">
-              !
+            <span
+              className="admin-tab-error"
+              role="img"
+              aria-label="Contiene errores"
+            >
+              <TriangleAlert aria-hidden="true" size={14} strokeWidth={2} />
             </span>
           )}
         </button>
@@ -245,6 +250,7 @@ export default function ProductEditor({
               pending={busy && !savingClose}
               disabled={blocked || uploading || unresolved}
               variant="primary"
+              icon={Save}
             >
               Guardar cambios
             </AdminButton>
@@ -252,6 +258,7 @@ export default function ProductEditor({
               type="button"
               disabled={blocked || uploading || unresolved}
               pending={busy && savingClose}
+              icon={SaveAll}
               onClick={() => void save(true)}
             >
               Guardar y cerrar
@@ -264,12 +271,16 @@ export default function ProductEditor({
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {loadFailed && (
-        <AdminButton type="button" onClick={reload}>
+        <AdminButton type="button" icon={RotateCw} onClick={reload}>
           Reintentar carga
         </AdminButton>
       )}
       {conflict && !confirmReload && (
-        <AdminButton type="button" onClick={() => setConfirmReload(true)}>
+        <AdminButton
+          type="button"
+          icon={RotateCw}
+          onClick={() => setConfirmReload(true)}
+        >
           Recargar producto
         </AdminButton>
       )}
@@ -279,7 +290,12 @@ export default function ProductEditor({
           <AdminButton type="button" onClick={() => setConfirmReload(false)}>
             Seguir editando
           </AdminButton>
-          <AdminButton type="button" variant="danger" onClick={reload}>
+          <AdminButton
+            type="button"
+            variant="danger"
+            icon={Undo2}
+            onClick={reload}
+          >
             Descartar y recargar
           </AdminButton>
         </div>

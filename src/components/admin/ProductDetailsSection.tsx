@@ -1,4 +1,5 @@
 import AdminButton from "./AdminButton";
+import { Plus, Trash2 } from "lucide-react";
 import type { ProductDraft } from "./product-draft";
 export default function ProductDetailsSection({
   draft,
@@ -66,20 +67,24 @@ export default function ProductDetailsSection({
               )}
               <AdminButton
                 type="button"
+                variant="danger"
+                iconOnly
+                icon={Trash2}
+                aria-label={`Quitar talla ${i + 1}`}
+                className="self-end"
                 onClick={() =>
                   update({
                     measurements: draft.measurements.filter((_, j) => j !== i),
                   })
                 }
-              >
-                Quitar talla {i + 1}
-              </AdminButton>
+              />
             </div>
           ))}
         </div>
         <AdminButton
           type="button"
           disabled={draft.measurements.length >= 30}
+          icon={Plus}
           onClick={() =>
             update({
               measurements: [

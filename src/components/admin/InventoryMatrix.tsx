@@ -1,6 +1,8 @@
 "use client";
 import type { CatalogProduct } from "../../../supabase/functions/_shared/contracts";
 import type { StockDraft } from "@/modules/inventory/domain/stock-draft";
+import { Archive, Grid2x2X, PencilLine } from "lucide-react";
+import AdminBadge from "./AdminBadge";
 
 export default function InventoryMatrix({
   product,
@@ -23,11 +25,19 @@ export default function InventoryMatrix({
   );
   return (
     <section className="space-y-3 border p-4">
-      <h2 className="text-xl">
-        {product.name} {product.isArchived && "(Archivado)"}
-      </h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-xl">{product.name}</h2>
+        {product.isArchived && (
+          <AdminBadge tone="neutral" icon={Archive}>
+            Archivado
+          </AdminBadge>
+        )}
+      </div>
       {!sizes.length ? (
-        <p>Sin variantes. Añádelas desde el catálogo.</p>
+        <p className="flex items-center gap-2 text-[var(--admin-muted)]">
+          <Grid2x2X aria-hidden="true" size={16} strokeWidth={1.75} />
+          Sin variantes. Añádelas desde el catálogo.
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -78,13 +88,17 @@ export default function InventoryMatrix({
                           onChange={(e) => onChange(variant, e.target.value)}
                           className="min-w-24"
                         />
-                        <small className="block">
+                        <small className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[var(--admin-muted)]">
                           {variant.sku}
-                          {variant.isArchived
-                            ? " · Archivada"
-                            : changed
-                              ? " · Modificada"
-                              : ""}
+                          {variant.isArchived ? (
+                            <AdminBadge tone="neutral" icon={Archive}>
+                              Archivada
+                            </AdminBadge>
+                          ) : changed ? (
+                            <AdminBadge tone="warning" icon={PencilLine}>
+                              Modificada
+                            </AdminBadge>
+                          ) : null}
                         </small>
                       </td>
                     );

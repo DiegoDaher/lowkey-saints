@@ -85,8 +85,12 @@ test("multiple uploads compress, preserve order, recover failures and persist th
   await page.getByRole("tab", { name: "Fotografías", exact: true }).click();
   await expect(page.getByText("2 de 2 fotografías listas")).toBeVisible();
   await page
-    .getByRole("button", { name: "Quitar", exact: true })
+    .getByRole("button", { name: /^Quitar la foto/ })
     .first()
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Quitar foto", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Guardar y cerrar", exact: true })
@@ -136,8 +140,12 @@ test("drop accepts files, rejects overflow, allows removing corrupt files and wa
   await transfer.dispose();
   await expect(page.getByText("1 de 2 fotografías listas")).toBeVisible();
   await page
-    .getByRole("button", { name: "Quitar", exact: true })
+    .getByRole("button", { name: /^Quitar la foto/ })
     .last()
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Quitar foto", exact: true })
     .click();
   await expect(page.getByText("1 de 1 fotografías listas")).toBeVisible();
   await page.getByRole("button", { name: "Cerrar editor" }).click();
@@ -146,7 +154,11 @@ test("drop accepts files, rejects overflow, allows removing corrupt files and wa
   ).toBeVisible();
   await page.getByRole("button", { name: "Seguir editando" }).click();
   await expect(page.locator('input[type="file"]')).toBeVisible();
-  await page.getByRole("button", { name: "Quitar", exact: true }).click();
+  await page.getByRole("button", { name: /^Quitar la foto/ }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Quitar foto", exact: true })
+    .click();
   await expect
     .poll(
       async () =>
@@ -192,7 +204,11 @@ test("uploads survive tab navigation and saved photos are no longer temporary", 
   await expect(
     page.getByText("Prenda guardada. Puedes seguir completándola.")
   ).toBeVisible();
-  await page.getByRole("button", { name: "Quitar", exact: true }).click();
+  await page.getByRole("button", { name: /^Quitar la foto/ }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Quitar foto", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Guardar y cerrar", exact: true })
     .click();

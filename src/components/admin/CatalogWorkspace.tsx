@@ -2,6 +2,22 @@
 import { useCategories } from "./useCategories";
 import { AdminLoading } from "./AdminFeedback";
 import AdminButton from "./AdminButton";
+import AdminBadge from "./AdminBadge";
+import AdminEmptyState from "./AdminEmptyState";
+import AdminPagination from "./AdminPagination";
+import { useConfirm } from "./ConfirmDialog";
+import {
+  Archive,
+  ArchiveRestore,
+  Layers,
+  PackageSearch,
+  Pencil,
+  Plus,
+  RotateCw,
+  Save,
+  Search,
+  Undo2,
+} from "lucide-react";
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -97,6 +113,7 @@ export default function CatalogWorkspace({
   const bypass = useRef(false);
   const saving = useRef(false);
   const [archivingId, setArchivingId] = useState<string | null>(null);
+  const confirm = useConfirm();
   const count = Object.keys(draft).length;
 
   const call = useCallback(
@@ -261,12 +278,23 @@ export default function CatalogWorkspace({
     [call]
   );
   async function archive(product: CatalogProduct) {
-    if (
-      !window.confirm(
-        `${product.isArchived ? "Restaurar" : "Archivar"} «${product.name}»? Se conservarán sus existencias y pedidos.`
-      )
-    )
-      return;
+    const ok = await confirm(
+      product.isArchived
+        ? {
+            title: `¿Restaurar «${product.name}»?`,
+            description:
+              "Volverá a mostrarse en la tienda si tiene existencias.",
+            confirmLabel: "Restaurar",
+          }
+        : {
+            title: `¿Archivar «${product.name}»?`,
+            description:
+              "Dejará de mostrarse en la tienda. Se conservarán sus existencias y pedidos.",
+            confirmLabel: "Archivar",
+            tone: "danger",
+          }
+    );
+    if (!ok) return;
     if (saving.current) return;
     saving.current = true;
     setArchivingId(product.id);
@@ -299,32 +327,59 @@ export default function CatalogWorkspace({
       data-catalog-workspace
       className="admin-form mx-auto w-full max-w-7xl space-y-6 p-6 md:p-10"
     >
-      <h1 id="catalog-heading" tabIndex={-1} className="font-display text-4xl">
-        {mode === "productos" ? "Catálogo de productos" : "Inventario"}
-      </h1>
-      <p role="alert">{error}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1
+          id="catalog-heading"
+          tabIndex={-1}
+          className="font-display text-4xl"
+        >
+          {mode === "productos" ? "Catálogo de productos" : "Inventario"}
+        </h1>
+        {mode === "productos" && (
+          <AdminButton
+            variant="primary"
+            icon={Plus}
+            disabled={busy || loading}
+            onClick={() =>
+              guard(() => {
+                setEditing(null);
+                setVariants(null);
+              })
+            }
+            onClickCapture={(e) => {
+              editorTrigger.current = e.currentTarget;
+            }}
+          >
+            Nuevo producto
+          </AdminButton>
+        )}
+      </div>
+      {error && <p role="alert">{error}</p>}
       {categoriesError && (
         <div role="alert">
           No se pudieron cargar las categorías.{" "}
-          <AdminButton type="button" onClick={retryCategories}>
+          <AdminButton type="button" icon={RotateCw} onClick={retryCategories}>
             Reintentar categorías
           </AdminButton>
         </div>
       )}
       <p role="status">{message}</p>
       {loadFailed && (
-        <AdminButton onClick={() => void refresh()}>
+        <AdminButton icon={RotateCw} onClick={() => void refresh()}>
           Reintentar carga
         </AdminButton>
       )}
       {conflict && (
         <AdminButton
-          onClick={() => {
-            if (
-              window.confirm(
-                "Recargar descartará los cambios pendientes. ¿Continuar?"
-              )
-            ) {
+          icon={RotateCw}
+          onClick={async () => {
+            const ok = await confirm({
+              title: "¿Recargar datos?",
+              description: "Se descartarán los cambios pendientes.",
+              confirmLabel: "Recargar",
+              tone: "danger",
+            });
+            if (ok) {
               setDraft({});
               setConflict(false);
               setError("");
@@ -378,7 +433,11 @@ export default function CatalogWorkspace({
             <option value="all">Todos</option>
           </select>
         </label>
-        <AdminButton disabled={busy || loading} className="shop-button">
+        <AdminButton
+          disabled={busy || loading}
+          className="shop-button"
+          icon={Search}
+        >
           Aplicar filtros
         </AdminButton>
       </form>
@@ -396,21 +455,6 @@ export default function CatalogWorkspace({
         <>
           {mode === "productos" ? (
             <>
-              <AdminButton
-                className="shop-button"
-                disabled={busy || loading}
-                onClick={() =>
-                  guard(() => {
-                    setEditing(null);
-                    setVariants(null);
-                  })
-                }
-                onClickCapture={(e) => {
-                  editorTrigger.current = e.currentTarget;
-                }}
-              >
-                Nuevo producto
-              </AdminButton>
               {editing !== undefined && (
                 <ProductEditor
                   key={editing ?? "new"}
@@ -428,35 +472,65 @@ export default function CatalogWorkspace({
                 <table className="w-full">
                   <thead>
                     <tr>
-                      {["Producto", "Precio MXN", "Estado", "Acciones"].map(
-                        (h) => (
-                          <th scope="col" key={h}>
-                            {h}
-                          </th>
-                        )
-                      )}
+                      <th scope="col" className="text-left">
+                        Producto
+                      </th>
+                      <th scope="col" className="text-right">
+                        Precio MXN
+                      </th>
+                      <th scope="col" className="text-left">
+                        Estado
+                      </th>
+                      <th scope="col" className="text-right">
+                        Acciones
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {listing.items.map((p) => (
                       <tr key={p.id}>
                         <td className="p-3">
-                          {p.images[0] && (
-                            <Image
-                              unoptimized
-                              src={p.images[0].url}
-                              alt={p.images[0].alt}
-                              width={64}
-                              height={80}
-                            />
-                          )}{" "}
-                          {p.name}
+                          <div className="flex items-center gap-3">
+                            {p.images[0] ? (
+                              <Image
+                                unoptimized
+                                src={p.images[0].url}
+                                alt={p.images[0].alt}
+                                width={48}
+                                height={60}
+                                className="h-15 w-12 shrink-0 rounded-md object-cover"
+                              />
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                className="h-15 w-12 shrink-0 rounded-md bg-[var(--admin-surface-muted)]"
+                              />
+                            )}
+                            <span className="font-medium">{p.name}</span>
+                          </div>
                         </td>
-                        <td>${p.salePrice}</td>
-                        <td>{p.isArchived ? "Archivado" : "Activo"}</td>
+                        <td className="text-right tabular-nums">
+                          ${p.salePrice}
+                        </td>
                         <td>
-                          <div className="flex flex-wrap gap-3">
+                          {p.isArchived ? (
+                            <AdminBadge tone="neutral" icon={Archive}>
+                              Archivado
+                            </AdminBadge>
+                          ) : (
+                            <AdminBadge tone="success">Activo</AdminBadge>
+                          )}
+                        </td>
+                        <td className="text-right">
+                          <div
+                            className="admin-actions"
+                            role="group"
+                            aria-label={`Acciones para ${p.name}`}
+                          >
                             <AdminButton
+                              iconOnly
+                              icon={Pencil}
+                              aria-label={`Editar ${p.name}`}
                               disabled={busy || loading}
                               onClick={() =>
                                 guard(() => {
@@ -467,10 +541,11 @@ export default function CatalogWorkspace({
                               onClickCapture={(e) => {
                                 editorTrigger.current = e.currentTarget;
                               }}
-                            >
-                              Editar {p.name}
-                            </AdminButton>
+                            />
                             <AdminButton
+                              iconOnly
+                              icon={Layers}
+                              aria-label={`Variantes de ${p.name}`}
                               disabled={busy || loading}
                               onClick={() =>
                                 guard(() => {
@@ -481,17 +556,16 @@ export default function CatalogWorkspace({
                               onClickCapture={(e) => {
                                 editorTrigger.current = e.currentTarget;
                               }}
-                            >
-                              Variantes de {p.name}
-                            </AdminButton>
+                            />
                             <AdminButton
+                              iconOnly
+                              icon={p.isArchived ? ArchiveRestore : Archive}
+                              aria-label={`${p.isArchived ? "Restaurar" : "Archivar"} ${p.name}`}
                               disabled={busy || loading}
                               pending={busy && archivingId === p.id}
                               variant={p.isArchived ? "secondary" : "danger"}
                               onClick={() => guard(() => void archive(p))}
-                            >
-                              {p.isArchived ? "Restaurar" : "Archivar"} {p.name}
-                            </AdminButton>
+                            />
                           </div>
                         </td>
                       </tr>
@@ -516,9 +590,29 @@ export default function CatalogWorkspace({
             </>
           ) : (
             <>
-              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border bg-white p-4">
-                <span>{count} / 100 celdas modificadas</span>
+              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-[10px] border bg-white p-4 shadow-sm">
+                <span className="mr-auto tabular-nums">
+                  {count} / 100 celdas modificadas
+                </span>
                 <AdminButton
+                  icon={Undo2}
+                  disabled={!count || busy || loading}
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: "¿Descartar los cambios?",
+                      description: `Se perderán ${count} ${count === 1 ? "celda modificada" : "celdas modificadas"}.`,
+                      confirmLabel: "Descartar",
+                      tone: "danger",
+                    });
+                    if (!ok) return;
+                    setDraft({});
+                    setError("");
+                  }}
+                >
+                  Descartar
+                </AdminButton>
+                <AdminButton
+                  icon={Save}
                   className="shop-button"
                   disabled={!count || busy || loading || conflict}
                   pending={busy}
@@ -526,17 +620,10 @@ export default function CatalogWorkspace({
                 >
                   Guardar cambios
                 </AdminButton>
-                <AdminButton
-                  disabled={!count || busy || loading}
-                  onClick={() => {
-                    setDraft({});
-                    setError("");
-                  }}
-                >
-                  Descartar
-                </AdminButton>
                 {count >= 100 && (
-                  <p>Guarda este lote antes de editar otras celdas.</p>
+                  <p className="basis-full">
+                    Guarda este lote antes de editar otras celdas.
+                  </p>
                 )}
               </div>
               {listing.items.map((p) => (
@@ -561,66 +648,71 @@ export default function CatalogWorkspace({
             </>
           )}
           {!loadFailed && !listing.items.length && (
-            <p>No hay productos para estos filtros.</p>
+            <AdminEmptyState
+              icon={PackageSearch}
+              title="No hay productos para estos filtros."
+            >
+              Prueba con otra búsqueda, categoría o estado.
+            </AdminEmptyState>
           )}
         </>
       )}
-      <div className="flex gap-5">
-        <AdminButton
-          disabled={filters.page === 1 || busy || loading}
-          onClick={() =>
-            guard(() => {
-              setLoading(true);
-              setFilters((f) => ({ ...f, page: f.page - 1 }));
-              setEditing(undefined);
-              setVariants(null);
-            })
-          }
-        >
-          Anterior
-        </AdminButton>
-        <span>Página {filters.page}</span>
-        <AdminButton
-          disabled={filters.page * 24 >= listing.total || busy || loading}
-          onClick={() =>
-            guard(() => {
-              setLoading(true);
-              setFilters((f) => ({ ...f, page: f.page + 1 }));
-              setEditing(undefined);
-              setVariants(null);
-            })
-          }
-        >
-          Siguiente
-        </AdminButton>
-      </div>
+      <AdminPagination
+        label="Paginación del catálogo"
+        status={`Página ${filters.page} de ${Math.max(1, Math.ceil(listing.total / 24))}`}
+        prevDisabled={filters.page === 1 || busy || loading}
+        nextDisabled={filters.page * 24 >= listing.total || busy || loading}
+        onPrev={() =>
+          guard(() => {
+            setLoading(true);
+            setFilters((f) => ({ ...f, page: f.page - 1 }));
+            setEditing(undefined);
+            setVariants(null);
+          })
+        }
+        onNext={() =>
+          guard(() => {
+            setLoading(true);
+            setFilters((f) => ({ ...f, page: f.page + 1 }));
+            setEditing(undefined);
+            setVariants(null);
+          })
+        }
+      />
       <dialog
         ref={dialog}
-        className="m-auto max-w-lg space-y-4 border p-6 backdrop:bg-black/40"
+        className="admin-confirm"
         onCancel={(e) => {
           e.preventDefault();
           if (!busy) setPending(null);
         }}
         aria-labelledby="pending-title"
       >
-        <h2 id="pending-title" className="text-xl">
-          Hay cambios sin guardar
-        </h2>
-        <p>Guarda o descarta las existencias modificadas antes de continuar.</p>
-        <div className="flex flex-wrap gap-4">
+        <div className="admin-confirm__body">
+          <div>
+            <h2 id="pending-title" className="admin-confirm__title">
+              Hay cambios sin guardar
+            </h2>
+            <p className="admin-confirm__text">
+              Guarda o descarta las existencias modificadas antes de continuar.
+            </p>
+            {pending && error && (
+              <p role="alert" className="mt-3">
+                {error}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="admin-confirm__actions">
           <AdminButton
-            disabled={busy || loading || loadFailed || conflict}
-            onClick={async () => {
-              if (await save()) {
-                const next = pending;
-                setPending(null);
-                next?.();
-              }
-            }}
+            disabled={busy || loading}
+            onClick={() => setPending(null)}
           >
-            Guardar y continuar
+            Cancelar
           </AdminButton>
           <AdminButton
+            variant="danger"
+            icon={Undo2}
             disabled={busy || loading}
             onClick={() => {
               setDraft({});
@@ -634,13 +726,20 @@ export default function CatalogWorkspace({
             Descartar y continuar
           </AdminButton>
           <AdminButton
-            disabled={busy || loading}
-            onClick={() => setPending(null)}
+            variant="primary"
+            icon={Save}
+            disabled={busy || loading || loadFailed || conflict}
+            onClick={async () => {
+              if (await save()) {
+                const next = pending;
+                setPending(null);
+                next?.();
+              }
+            }}
           >
-            Cancelar
+            Guardar y continuar
           </AdminButton>
         </div>
-        {pending && error && <p role="alert">{error}</p>}
       </dialog>
     </main>
   );

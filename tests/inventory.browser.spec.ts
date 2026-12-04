@@ -84,8 +84,11 @@ test("navigation asks to resolve drafts and conflicts preserve values", async ({
     await request.get(fixture + "/test/inventory/state")
   ).json();
   expect(state.inventory[0].variants[0].stock).toBe(3);
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Recargar datos" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Recargar", exact: true })
+    .click();
   await expect(page.getByLabel("Prenda 1: M / Negro")).toHaveValue("3");
   await page.getByLabel("Prenda 1: M / Negro").fill("6");
   await page.getByRole("link", { name: "Productos", exact: true }).click();
@@ -129,17 +132,23 @@ test("catalog creates products and variants, edits and restores without losing s
     page.getByRole("dialog").getByText("XL / Azul", { exact: true })
   ).toBeVisible();
   await page.getByRole("button", { name: "Cerrar editor" }).click();
-  page.once("dialog", (d) => d.accept());
   await page
     .getByRole("button", { name: "Archivar Prenda 1", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Archivar", exact: true })
     .click();
   await page
     .getByRole("combobox", { name: "Estado", exact: true })
     .selectOption("archived");
   await page.getByRole("button", { name: "Aplicar filtros" }).click();
-  page.once("dialog", (d) => d.accept());
   await page
     .getByRole("button", { name: "Restaurar Prenda 1", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Restaurar", exact: true })
     .click();
   await page.getByRole("link", { name: "Inventario", exact: true }).click();
   await expect(page.getByLabel("Prenda 1: M / Negro")).toHaveValue("3");

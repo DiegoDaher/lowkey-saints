@@ -1,5 +1,8 @@
 "use client";
 import AdminButton from "./AdminButton";
+import AdminBadge, { type AdminBadgeTone } from "./AdminBadge";
+import { useConfirm } from "./ConfirmDialog";
+import { ArrowLeft, ImagePlus, RotateCw, Star, Trash2 } from "lucide-react";
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +26,13 @@ const labels = {
   uploading: "Subiendo",
   done: "Completado",
   error: "Error",
+};
+const tones: Record<Item["status"], AdminBadgeTone> = {
+  pending: "neutral",
+  processing: "info",
+  uploading: "info",
+  done: "success",
+  error: "danger",
 };
 
 export default function ProductMediaEditor({
@@ -51,6 +61,7 @@ export default function ProductMediaEditor({
   const previews = useRef(new Set<string>());
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
+  const confirm = useConfirm();
   useEffect(() => {
     mounted.current = true;
     const urls = previews.current;
@@ -169,10 +180,22 @@ export default function ProductMediaEditor({
       );
   }
   const blocked = disabled || active;
+  async function confirmRemove(item: Item, index: number) {
+    const ok = await confirm({
+      title: `¿Quitar la foto ${index + 1}?`,
+      description:
+        index === 0
+          ? "Es la portada: la siguiente foto ocupará su lugar."
+          : "Se quitará del borrador de esta prenda.",
+      confirmLabel: "Quitar foto",
+      tone: "danger",
+    });
+    if (ok) remove(item);
+  }
   return (
     <section aria-label="Fotografías del producto" className="space-y-3">
       <div
-        className={`border border-dashed p-4 ${dragging ? "bg-stone-200" : ""}`}
+        className={`grid justify-items-center gap-2 rounded-[10px] border-2 border-dashed p-6 text-center transition-colors ${dragging ? "border-[var(--admin-primary)] bg-stone-100" : "border-[var(--admin-border)]"}`}
         onDragOver={(e) => {
           e.preventDefault();
           if (!blocked) setDragging(true);
@@ -184,6 +207,12 @@ export default function ProductMediaEditor({
           add(Array.from(e.dataTransfer.files));
         }}
       >
+        <ImagePlus
+          aria-hidden="true"
+          size={28}
+          strokeWidth={1.5}
+          className="text-[var(--admin-muted)]"
+        />
         <label>
           Fotografías: selecciona o arrastra archivos
           <input
@@ -197,22 +226,27 @@ export default function ProductMediaEditor({
             }}
           />
         </label>
-        <p>
+        <p className="text-[var(--admin-muted)]">
           Máximo 12. JPG, PNG o WebP de hasta 15 MiB. La primera será la
           portada.
         </p>
-        <p>Las fotos nuevas sin guardar caducan en 24 horas.</p>
+        <p className="text-[var(--admin-muted)]">
+          Las fotos nuevas sin guardar caducan en 24 horas.
+        </p>
       </div>
-      <p role="alert">{message}</p>
+      {message && <p role="alert">{message}</p>}
       <p role="status" aria-live="polite">
         {items.filter((v) => v.status === "done").length} de {items.length}{" "}
         fotografías listas
       </p>
       <div className="flex flex-wrap gap-4">
         {items.map((item, i) => (
-          <div className="w-40 space-y-2" key={item.key}>
+          <div
+            className="w-40 space-y-2 rounded-[10px] border border-[var(--admin-line)] bg-white p-2"
+            key={item.key}
+          >
             {(item.preview || item.photo) && (
-              <div className="relative h-40">
+              <div className="relative h-40 overflow-hidden rounded-md">
                 <Image
                   unoptimized
                   fill
@@ -224,9 +258,15 @@ export default function ProductMediaEditor({
               </div>
             )}
             <p className="break-words">{item.file?.name}</p>
-            <p role="status">
-              {labels[item.status]}
-              {i === 0 ? " · Portada" : ""}
+            <p role="status" className="flex flex-wrap gap-1.5">
+              <AdminBadge tone={tones[item.status]}>
+                {labels[item.status]}
+              </AdminBadge>
+              {i === 0 && (
+                <AdminBadge tone="info" icon={Star}>
+                  Portada
+                </AdminBadge>
+              )}
             </p>
             {item.error && <p role="alert">{item.error}</p>}
             {item.photo && (
@@ -245,31 +285,39 @@ export default function ProductMediaEditor({
             {item.status === "error" && (
               <AdminButton
                 type="button"
+                size="sm"
+                icon={RotateCw}
                 disabled={blocked}
                 onClick={() => void process([item])}
               >
                 Reintentar
               </AdminButton>
             )}
-            <AdminButton
-              type="button"
-              disabled={blocked || i === 0}
-              onClick={() => {
-                const next = [...current.current];
-                [next[i - 1], next[i]] = [next[i], next[i - 1]];
-                publish(next);
-              }}
-            >
-              ← Mover
-            </AdminButton>
-            <AdminButton
-              type="button"
-              disabled={blocked}
-              className="ml-2 underline"
-              onClick={() => remove(item)}
-            >
-              Quitar
-            </AdminButton>
+            <div className="flex justify-end gap-1.5">
+              <AdminButton
+                type="button"
+                size="sm"
+                iconOnly
+                icon={ArrowLeft}
+                aria-label={`Mover la foto ${i + 1} a la izquierda`}
+                disabled={blocked || i === 0}
+                onClick={() => {
+                  const next = [...current.current];
+                  [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                  publish(next);
+                }}
+              />
+              <AdminButton
+                type="button"
+                size="sm"
+                variant="danger"
+                iconOnly
+                icon={Trash2}
+                aria-label={`Quitar la foto ${i + 1}`}
+                disabled={blocked}
+                onClick={() => void confirmRemove(item, i)}
+              />
+            </div>
           </div>
         ))}
       </div>
