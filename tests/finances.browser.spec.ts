@@ -28,7 +28,9 @@ test("ADMIN saves prices and global threshold; unsaved edits are protected", asy
   await row
     .getByLabel("Costo Interno Directo de Prenda 1", { exact: true })
     .fill("80");
-  await row.getByRole("button", { name: "Guardar", exact: true }).click();
+  await row
+    .getByRole("button", { name: "Guardar Prenda 1", exact: true })
+    .click();
   await expect(row.getByText("20.00%", { exact: true })).toBeVisible();
   await expect(row.getByText("Margen bajo", { exact: true })).toBeVisible();
   await page.getByLabel("Umbral global de margen bajo (%)").fill("20");
@@ -37,10 +39,15 @@ test("ADMIN saves prices and global threshold; unsaved edits are protected", asy
   await row
     .getByLabel("Costo Interno Directo de Prenda 1", { exact: true })
     .fill("120");
-  page.once("dialog", (d) => d.dismiss());
   await page.getByRole("link", { name: "Administración", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Seguir editando", exact: true })
+    .click();
   await expect(page).toHaveURL(/finanzas$/);
-  await row.getByRole("button", { name: "Guardar", exact: true }).click();
+  await row
+    .getByRole("button", { name: "Guardar Prenda 1", exact: true })
+    .click();
   await expect(row.getByText("Pérdida", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Umbral global de margen bajo (%)")).toHaveValue(

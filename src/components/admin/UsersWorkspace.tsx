@@ -1,6 +1,20 @@
 "use client";
 import { AdminLoading } from "./AdminFeedback";
 import AdminButton from "./AdminButton";
+import AdminBadge from "./AdminBadge";
+import AdminEmptyState from "./AdminEmptyState";
+import AdminPagination from "./AdminPagination";
+import { useConfirm } from "./ConfirmDialog";
+import {
+  ArrowLeft,
+  KeyRound,
+  RotateCw,
+  Save,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+  Users,
+} from "lucide-react";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,6 +42,7 @@ export default function UsersWorkspace({
   // The server loaded page 1; skip that first fetch only.
   const seeded = useRef(initialListing?.data ? "1|0" : null);
   const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
   const locked = useRef(false);
   const [operation, setOperation] = useState("");
   const [error, setError] = useState("");
@@ -102,7 +117,12 @@ export default function UsersWorkspace({
 
   return (
     <main className="admin-form mx-auto max-w-7xl space-y-6 p-6 md:p-10">
-      <Link prefetch={false} className="underline" href="/140210">
+      <Link
+        prefetch={false}
+        className="inline-flex min-h-10 items-center gap-1.5 text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
+        href="/140210"
+      >
+        <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
         Volver a administración
       </Link>
       <h1 className="font-display text-4xl">Usuarios</h1>
@@ -110,9 +130,11 @@ export default function UsersWorkspace({
         <h2 id="create-user" className="text-2xl">
           Crear usuario
         </h2>
-        <p>Recibirá un enlace por correo para establecer su contraseña.</p>
+        <p className="text-[var(--admin-muted)]">
+          Recibirá un enlace por correo para establecer su contraseña.
+        </p>
         <form
-          className="grid gap-4 md:grid-cols-3"
+          className="grid items-end gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
           onSubmit={async (event) => {
             event.preventDefault();
             const form = event.currentTarget;
@@ -145,7 +167,8 @@ export default function UsersWorkspace({
           </label>
           <AdminButton
             pending={busy && operation === "/admin/users"}
-            className="shop-button"
+            className="shop-button mb-0!"
+            icon={UserPlus}
             disabled={busy || loading}
           >
             Crear usuario
@@ -156,6 +179,7 @@ export default function UsersWorkspace({
         <div role="alert">
           {error}{" "}
           <AdminButton
+            icon={RotateCw}
             disabled={busy || loading}
             onClick={() => {
               setLoading(true);
@@ -178,19 +202,45 @@ export default function UsersWorkspace({
         />
       )}
       <section
-        className="space-y-4"
+        className="grid gap-4 lg:grid-cols-2"
         aria-label="Usuarios existentes"
         aria-busy={busy || loading}
       >
         {!loading && listing.users.length === 0 && (
-          <p>No hay usuarios en esta página.</p>
+          <div className="lg:col-span-2">
+            <AdminEmptyState
+              icon={Users}
+              title="No hay usuarios en esta página."
+            />
+          </div>
         )}
         {listing.users.map((user) => (
-          <article className="space-y-3 border p-4" key={user.id}>
-            <h2 className="text-xl break-all">
-              {user.email}
-              {user.id === ownId ? " (tú)" : ""}
-            </h2>
+          <article className="admin-card content-start" key={user.id}>
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--admin-surface-muted)] text-[var(--admin-muted)]"
+              >
+                <UserRound size={20} strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="admin-card__title break-all">
+                  {user.email}
+                  {user.id === ownId ? " (tú)" : ""}
+                </h2>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <AdminBadge
+                    tone={user.role === "ADMIN" ? "info" : "neutral"}
+                    icon={user.role === "ADMIN" ? ShieldCheck : undefined}
+                  >
+                    {user.role}
+                  </AdminBadge>
+                  <AdminBadge tone={user.active ? "success" : "danger"}>
+                    {user.active ? "Activo" : "Inactivo"}
+                  </AdminBadge>
+                </div>
+              </div>
+            </div>
             <form
               key={`${user.role}-${user.active}`}
               className="flex flex-wrap items-end gap-4"
@@ -226,55 +276,56 @@ export default function UsersWorkspace({
               </label>
               <AdminButton
                 className="shop-button"
+                icon={Save}
                 pending={busy && operation === "/admin/roles/" + user.id}
                 disabled={user.id === ownId || busy || loading}
               >
                 Guardar permisos
               </AdminButton>
             </form>
-            <AdminButton
-              className="underline"
-              pending={
-                busy && operation === `/admin/users/${user.id}/password-link`
-              }
-              disabled={!user.active || busy || loading}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    `¿Enviar a ${user.email} un enlace para establecer su contraseña?`
-                  )
-                )
-                  void mutate(`/admin/users/${user.id}/password-link`, "POST");
-              }}
-            >
-              Enviar enlace para establecer contraseña
-            </AdminButton>
+            <div className="admin-card__footer">
+              <AdminButton
+                type="button"
+                icon={KeyRound}
+                pending={
+                  busy && operation === `/admin/users/${user.id}/password-link`
+                }
+                disabled={!user.active || busy || loading}
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "¿Enviar enlace de contraseña?",
+                    description: `${user.email} recibirá un correo para establecer su contraseña.`,
+                    confirmLabel: "Enviar enlace",
+                  });
+                  if (ok)
+                    void mutate(
+                      `/admin/users/${user.id}/password-link`,
+                      "POST"
+                    );
+                }}
+              >
+                Enviar enlace para establecer contraseña
+              </AdminButton>
+            </div>
           </article>
         ))}
       </section>
-      <nav className="flex gap-4" aria-label="Paginación de usuarios">
-        <AdminButton
-          disabled={busy || loading || page === 1}
-          onClick={() => {
-            setLoading(true);
-            setError("");
-            setPage(page - 1);
-          }}
-        >
-          Anterior
-        </AdminButton>
-        <span>Página {page}</span>
-        <AdminButton
-          disabled={busy || loading || !listing.hasMore}
-          onClick={() => {
-            setLoading(true);
-            setError("");
-            setPage(page + 1);
-          }}
-        >
-          Siguiente
-        </AdminButton>
-      </nav>
+      <AdminPagination
+        label="Paginación de usuarios"
+        status={`Página ${page}`}
+        prevDisabled={busy || loading || page === 1}
+        nextDisabled={busy || loading || !listing.hasMore}
+        onPrev={() => {
+          setLoading(true);
+          setError("");
+          setPage(page - 1);
+        }}
+        onNext={() => {
+          setLoading(true);
+          setError("");
+          setPage(page + 1);
+        }}
+      />
     </main>
   );
 }

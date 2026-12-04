@@ -20,20 +20,43 @@ import {
   type RestockListing,
 } from "@/modules/restock/domain/restock-admin";
 import AdminButton from "./AdminButton";
+import AdminBadge, { type AdminBadgeTone } from "./AdminBadge";
+import AdminEmptyState from "./AdminEmptyState";
+import AdminPagination from "./AdminPagination";
+import { useConfirm } from "./ConfirmDialog";
 import { AdminHeading, AdminLoading } from "./AdminFeedback";
 import type { Initial } from "./initial-data";
+import {
+  BellOff,
+  CircleCheck,
+  CircleX,
+  Clock,
+  Hourglass,
+  RotateCw,
+  Search,
+  SearchX,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 
-const subscriptionColors: Record<string, string> = {
-  ACTIVE: "bg-blue-100 text-blue-950",
-  NOTIFIED: "bg-green-100 text-green-950",
-  UNSUBSCRIBED: "bg-stone-200 text-stone-800",
+const subscriptionTones: Record<string, AdminBadgeTone> = {
+  ACTIVE: "info",
+  NOTIFIED: "success",
+  UNSUBSCRIBED: "neutral",
 };
-const toneColors: Record<NoticeTone, string> = {
-  waiting: "bg-amber-100 text-amber-950",
-  queued: "bg-blue-100 text-blue-950",
-  sent: "bg-green-100 text-green-950",
-  failed: "bg-red-100 text-red-950",
-  muted: "bg-stone-200 text-stone-800",
+const noticeTones: Record<NoticeTone, AdminBadgeTone> = {
+  waiting: "warning",
+  queued: "info",
+  sent: "success",
+  failed: "danger",
+  muted: "neutral",
+};
+const noticeIcons: Record<NoticeTone, LucideIcon> = {
+  waiting: Hourglass,
+  queued: Clock,
+  sent: CircleCheck,
+  failed: CircleX,
+  muted: BellOff,
 };
 /** Chips in triage order: what needs attention first. */
 const chips = ["FAILED", "PENDING", "SENT", "CANCELLED"] as const;
@@ -89,6 +112,7 @@ export default function RestockWorkspace({
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const pending = useRef(new Set<string>());
+  const confirm = useConfirm();
   // Reference time for "next attempt" labels, refreshed with each load.
   const [now, setNow] = useState(() => new Date());
 
@@ -150,10 +174,18 @@ export default function RestockWorkspace({
     }
   }
 
-  function retry(n: AdminNotice, email: string) {
+  async function retry(n: AdminNotice, email: string) {
     if (!n.id) return;
     const question = retryConfirmation(n);
-    if (question && !window.confirm(question)) return;
+    if (
+      question &&
+      !(await confirm({
+        title: question,
+        confirmLabel: "Reintentar",
+        tone: "danger",
+      }))
+    )
+      return;
     void mutate(n.id, async () => {
       await call("/admin/restock/retry", {
         method: "POST",
@@ -163,8 +195,14 @@ export default function RestockWorkspace({
     });
   }
 
-  function retryAll(failed: number) {
-    if (!window.confirm(bulkRetryConfirmation(failed))) return;
+  async function retryAll(failed: number) {
+    if (
+      !(await confirm({
+        title: bulkRetryConfirmation(failed),
+        confirmLabel: "Reintentar todos",
+      }))
+    )
+      return;
     void mutate("all", async () => {
       const { count } = await call<{ count: number }>(
         "/admin/restock/retry-failed",
@@ -206,12 +244,12 @@ export default function RestockWorkspace({
                     page: 1,
                   })
                 }
-                className={`rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-60 ${
+                className={`min-h-10 rounded-full border px-3.5 py-1.5 text-sm tabular-nums transition-colors disabled:opacity-60 ${
                   active
-                    ? "border-[#232b22] bg-[#232b22] text-white"
+                    ? "border-[var(--admin-primary)] bg-[var(--admin-primary)] text-white"
                     : status === "FAILED" && (counts.FAILED ?? 0) > 0
-                      ? "border-red-300 bg-red-50 text-red-900 hover:bg-red-100"
-                      : "border-[#c6c9c1] bg-white hover:bg-[#f0f1ec]"
+                      ? "border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] text-[var(--admin-danger-text)] hover:brightness-95"
+                      : "border-[var(--admin-border)] bg-white hover:bg-[var(--admin-surface-muted)]"
                 }`}
               >
                 {chipLabels[status]} · {counts[status] ?? 0}
@@ -222,9 +260,10 @@ export default function RestockWorkspace({
             <AdminButton
               type="button"
               className="ml-auto"
+              icon={RotateCw}
               disabled={loading || anyBusy}
               pending={!!busy.all}
-              onClick={() => retryAll(failed)}
+              onClick={() => void retryAll(failed)}
             >
               Reintentar todos los fallidos
             </AdminButton>
@@ -263,7 +302,7 @@ export default function RestockWorkspace({
             className="w-full"
           >
             <option value="">Todas</option>
-            {Object.keys(subscriptionColors).map((s) => (
+            {Object.keys(subscriptionTones).map((s) => (
               <option key={s} value={s}>
                 {statusLabel(s)}
               </option>
@@ -287,11 +326,12 @@ export default function RestockWorkspace({
             )}
           </select>
         </label>
-        <AdminButton className="shop-button" disabled={loading}>
+        <AdminButton className="shop-button" icon={Search} disabled={loading}>
           Aplicar filtros
         </AdminButton>
         <AdminButton
           type="button"
+          icon={X}
           disabled={loading || !filtered}
           onClick={() => apply(emptyRestockFilters)}
         >
@@ -301,7 +341,7 @@ export default function RestockWorkspace({
       {error && (
         <div role="alert">
           {error}{" "}
-          <AdminButton disabled={loading} onClick={reload}>
+          <AdminButton disabled={loading} icon={RotateCw} onClick={reload}>
             Reintentar carga
           </AdminButton>
         </div>
@@ -316,14 +356,17 @@ export default function RestockWorkspace({
           }
         />
       ) : (
-        <p role="status">{notice}</p>
+        notice && <p role="status">{notice}</p>
       )}
       {!loading && !error && !items.length && (
-        <p>
-          {filtered
-            ? "No hay avisos con estos filtros."
-            : "No hay suscripciones en esta página."}
-        </p>
+        <AdminEmptyState
+          icon={filtered ? SearchX : BellOff}
+          title={
+            filtered
+              ? "No hay avisos con estos filtros."
+              : "No hay suscripciones en esta página."
+          }
+        />
       )}
       {!!items.length && (
         <div className="overflow-x-auto" aria-busy={loading}>
@@ -352,7 +395,7 @@ export default function RestockWorkspace({
                   <tr key={row.id} className="align-top">
                     <td>
                       <p className="font-medium">{row.variant.product.name}</p>
-                      <p className="text-[#676d60]">
+                      <p className="text-[var(--admin-muted)]">
                         {row.variant.size} / {row.variant.color}
                         {typeof row.variant.stock === "number" &&
                           ` · ${row.variant.stock} en stock`}
@@ -363,27 +406,26 @@ export default function RestockWorkspace({
                       {row.createdAt ? formatRestockDate(row.createdAt) : "—"}
                     </td>
                     <td>
-                      <span
-                        className={`inline-block rounded-full px-3 py-1 text-xs whitespace-nowrap ${
-                          subscriptionColors[row.status] ?? toneColors.muted
-                        }`}
+                      <AdminBadge
+                        tone={subscriptionTones[row.status] ?? "neutral"}
                       >
                         {statusLabel(row.status)}
-                      </span>
+                      </AdminBadge>
                     </td>
                     <td className="space-y-2">
                       {!latest || !view ? (
-                        <span className="text-[#676d60]">
+                        <span className="text-[var(--admin-muted)]">
                           Sin avisos todavía
                         </span>
                       ) : (
                         <>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={`inline-block rounded-full px-3 py-1 text-xs whitespace-nowrap ${toneColors[view.tone]}`}
+                            <AdminBadge
+                              tone={noticeTones[view.tone]}
+                              icon={noticeIcons[view.tone]}
                             >
                               {view.label}
-                            </span>
+                            </AdminBadge>
                             {latest.retry && latest.id && (
                               <AdminButton
                                 type="button"
@@ -392,23 +434,23 @@ export default function RestockWorkspace({
                                     ? "danger"
                                     : "secondary"
                                 }
-                                className="min-h-8! px-3! py-1!"
+                                size="sm"
+                                iconOnly
+                                icon={RotateCw}
                                 disabled={loading || anyBusy}
                                 pending={!!busy[latest.id]}
                                 aria-label={`Reintentar aviso para ${row.email}`}
-                                onClick={() => retry(latest, row.email)}
-                              >
-                                Reintentar
-                              </AdminButton>
+                                onClick={() => void retry(latest, row.email)}
+                              />
                             )}
                           </div>
                           {view.detail && (
-                            <p className="text-xs text-[#676d60]">
+                            <p className="text-xs text-[var(--admin-muted)]">
                               {view.detail}
                             </p>
                           )}
                           {older.length > 0 && (
-                            <p className="text-xs text-[#8d9486]">
+                            <p className="text-xs text-[var(--admin-muted)]">
                               {older.length === 1
                                 ? "1 aviso anterior"
                                 : `${older.length} avisos anteriores`}
@@ -424,29 +466,18 @@ export default function RestockWorkspace({
           </table>
         </div>
       )}
-      <nav
-        className="flex flex-wrap gap-4"
-        aria-label="Paginación de reposición"
-      >
-        <AdminButton
-          disabled={loading || filters.page === 1}
-          onClick={() => apply({ ...filters, page: filters.page - 1 })}
-        >
-          Anterior
-        </AdminButton>
-        <span>
-          Página {filters.page}
-          {listing.pages ? ` de ${listing.pages}` : ""}
-          {listing.total !== null &&
-            ` · ${listing.total} ${listing.total === 1 ? "suscripción" : "suscripciones"}`}
-        </span>
-        <AdminButton
-          disabled={loading || !!error || !hasNextPage(listing)}
-          onClick={() => apply({ ...filters, page: filters.page + 1 })}
-        >
-          Siguiente
-        </AdminButton>
-      </nav>
+      <AdminPagination
+        label="Paginación de reposición"
+        status={`Página ${filters.page}${listing.pages ? ` de ${listing.pages}` : ""}${
+          listing.total !== null
+            ? ` · ${listing.total} ${listing.total === 1 ? "suscripción" : "suscripciones"}`
+            : ""
+        }`}
+        prevDisabled={loading || filters.page === 1}
+        nextDisabled={loading || !!error || !hasNextPage(listing)}
+        onPrev={() => apply({ ...filters, page: filters.page - 1 })}
+        onNext={() => apply({ ...filters, page: filters.page + 1 })}
+      />
     </main>
   );
 }
