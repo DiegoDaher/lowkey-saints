@@ -98,7 +98,7 @@ En Finanzas la navegación se detiene primero y se reanuda (`location.assign` o 
 
 ## Comportamiento de datos
 
-- **Carga inicial en el servidor.** Productos, Inventario, Órdenes, Finanzas, Reposición y Usuarios piden su primera página (y las categorías, donde hay filtro por categoría) desde `page.tsx` con `loadInitial` (`src/server/admin/initial.ts`), en paralelo con `requireAdmin`. Mientras tanto se ve solo la animación de `loading.tsx`. Después la barra de búsqueda y las tarjetas o la tabla aparecen juntas.
+- **Carga inicial en el servidor.** Productos, Inventario, Órdenes, Finanzas, Reposición y Usuarios piden su primera página (y las categorías, donde hay filtro por categoría) desde `page.tsx` con `loadInitial` (`src/server/admin/initial.ts`), en paralelo con `requireAdmin`. Mientras tanto se ve solo la pantalla con el logo de `loading.tsx` (`BrandLoader`). Después la barra de búsqueda y las tarjetas o la tabla aparecen juntas.
 - Cada workspace recibe esos datos como `initial*` (tipo `Initial<T>` y filtros por defecto en `initial-data.ts`) y omite su primer fetch. Si la carga inicial falla con un error que no es de acceso, el workspace vuelve a pedir los datos desde el navegador al montarse.
 - Los cambios de filtro, página o reintento se piden desde el cliente. La barra sigue visible y solo la lista muestra el `Spinner` de actualización.
 - Las categorías tienen reintento independiente (`useCategories.ts`).
@@ -110,7 +110,8 @@ En Finanzas la navegación se detiene primero y se reanuda (`location.assign` o 
 - El foco de los campos se dibuja sobre su propio borde. Botones, enlaces, casillas y otros controles conservan un indicador de teclado visible.
 - El estado nunca depende solo del color: las insignias siempre llevan texto y, en alertas, un ícono.
 - Los estados vacíos usan `AdminEmptyState` en lugar de un párrafo suelto. Los `role="alert"` y `role="status"` solo se renderizan cuando tienen contenido.
-- Las pantallas y cargas iniciales usan las estrellas de `Loader` (`src/components/ui/Loader.tsx`); `Spinner` (`src/components/ui/Spinner.tsx`) se usa en botones y actualizaciones pequeñas. Ambos, igual que las animaciones, respetan el movimiento reducido.
+- Las cargas de ruta usan `BrandLoader` (`src/components/ui/BrandLoader.tsx`): el logo de Lowkey Saints con entrada suave, brillo dorado y una barra indeterminada. Al entrar al admin (`admin/loading.tsx`, mientras corre `requireAdmin`) cubre toda la pantalla; al cambiar de sección (`(protected)/loading.tsx`) se muestra en versión compacta dentro del contenido y la barra lateral sigue visible. Aparece tras 150 ms para no parpadear en navegaciones rápidas.
+- `Loader` (`src/components/ui/Loader.tsx`, las estrellas) queda para cargas dentro de una sección y `Spinner` (`src/components/ui/Spinner.tsx`) para botones y actualizaciones pequeñas. Los tres, igual que las animaciones, respetan el movimiento reducido (el logo queda fijo, sin brillo).
 
 ## Pruebas
 
