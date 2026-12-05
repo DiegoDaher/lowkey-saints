@@ -1,8 +1,5 @@
-import Loader from "@/components/ui/Loader";
+import BrandLoader from "@/components/ui/BrandLoader";
+
 export default function Loading() {
-  return (
-    <div className="w-full" aria-busy="true">
-      <Loader variant="page" label="Cargando administración…" />
-    </div>
-  );
+  return <BrandLoader variant="screen" label="Cargando administración…" />;
 }
