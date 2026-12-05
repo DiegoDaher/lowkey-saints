@@ -196,3 +196,48 @@ for (const width of [375, 768, 1440]) {
     });
   });
 }
+
+test("quick view adds the selected size to the bag", async ({ page }) => {
+  await mockCatalog(page);
+  await page.route(
+    "**/functions/v1/api/v1/products/hoodie-prueba",
+    async (route) => {
+      await route.fulfill({
+        json: {
+          id: "hoodie",
+          name: "Hoodie de prueba",
+          slug: "hoodie-prueba",
+          salePrice: "1999",
+          description: "Prenda de prueba",
+          images: [{ url: "/images/editorial/alo-coffee.webp" }],
+          categories: [{ category: { name: "Tops" } }],
+          variants: [
+            {
+              id: "variant",
+              size: "M",
+              color: "Café",
+              colorHex: "#70513e",
+              sku: "HOODIE-M",
+              stock: 3,
+              version: 1,
+              isArchived: false,
+            },
+          ],
+        },
+      });
+    }
+  );
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Vista rápida de Hoodie de prueba" })
+    .click();
+  const quickView = page.getByRole("dialog", { name: "Hoodie de prueba" });
+  const add = quickView.getByRole("button", { name: /Elige una talla/ });
+  await expect(add).toBeDisabled();
+  await quickView.getByRole("button", { name: "M", exact: true }).click();
+  await quickView.getByRole("button", { name: /Agregar a la bolsa/ }).click();
+  await expect(quickView).toBeHidden();
+  const drawer = page.getByRole("dialog", { name: /Tu bolsa/ });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByText("Hoodie de prueba")).toBeVisible();
+});

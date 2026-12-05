@@ -16,7 +16,7 @@ import ProductGrid from "@/components/catalog/ProductGrid";
 import StoreAction from "@/components/ui/StoreAction";
 
 export default function CatalogSection() {
-  const { filters, setFilters } = useCatalogFilters();
+  const { filters, setFilters, resetFilters } = useCatalogFilters();
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
   const [sortOrder, setSortOrder] = useState("relevancia");
   const [products, setProducts] = useState<Product[]>([]);
@@ -31,6 +31,7 @@ export default function CatalogSection() {
   const [total, setTotal] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -63,7 +64,7 @@ export default function CatalogSection() {
     }
     void load();
     return () => controller.abort();
-  }, [filters, page, sortOrder]);
+  }, [filters, page, sortOrder, reloadKey]);
   useEffect(() => {
     api<{ name: string }[]>("/categories")
       .then((rows) => setCategories(["Todas", ...rows.map((r) => r.name)]))
@@ -93,7 +94,7 @@ export default function CatalogSection() {
     >
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-9">
         <div>
-          <p className="text-muted mb-2 text-[0.65rem] font-semibold tracking-[0.18em] uppercase">
+          <p className="text-muted mb-2 text-xs font-semibold tracking-[0.14em] uppercase">
             Lowkey Saints / Selección
           </p>
           <h2
@@ -121,31 +122,64 @@ export default function CatalogSection() {
       {loading ? (
         <ProductGridSkeleton />
       ) : error ? (
-        <p role="alert" className="py-10">
-          {error}
-        </p>
+        <div
+          className="flex flex-col items-center gap-3 py-16 text-center"
+          role="alert"
+        >
+          <p className="font-display text-2xl font-bold tracking-[0.04em] uppercase">
+            No pudimos cargar el catálogo
+          </p>
+          <p className="text-muted max-w-sm text-sm leading-6">
+            Revisa tu conexión e inténtalo de nuevo.
+            <span className="mt-1 block text-xs">{error}</span>
+          </p>
+          <StoreAction
+            className="mt-2"
+            onClick={() => setReloadKey((key) => key + 1)}
+            variant="secondary"
+          >
+            Reintentar
+          </StoreAction>
+        </div>
       ) : (
-        <ProductGrid products={products} />
+        <ProductGrid
+          onClearFilters={
+            activeFilterCount > 0
+              ? () => {
+                  resetFilters();
+                  setPage(1);
+                }
+              : undefined
+          }
+          products={products}
+        />
       )}
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-5">
-        <StoreAction
-          variant="secondary"
-          disabled={page <= 1 || loading}
-          onClick={() => setPage((p) => p - 1)}
+      {pages > 1 && !error && (
+        <nav
+          aria-label="Paginación del catálogo"
+          className="mt-10 flex items-center justify-center gap-2 sm:gap-5"
         >
-          Anterior
-        </StoreAction>
-        <span>
-          {page} / {Math.max(1, pages)}
-        </span>
-        <StoreAction
-          variant="secondary"
-          disabled={page >= pages || loading}
-          onClick={() => setPage((p) => p + 1)}
-        >
-          Siguiente
-        </StoreAction>
-      </div>
+          <StoreAction
+            className="px-4 sm:px-[1.3rem]"
+            variant="secondary"
+            disabled={page <= 1 || loading}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            Anterior
+          </StoreAction>
+          <span className="text-muted min-w-16 text-center text-sm tabular-nums">
+            <span className="text-ink font-semibold">{page}</span> de {pages}
+          </span>
+          <StoreAction
+            className="px-4 sm:px-[1.3rem]"
+            variant="secondary"
+            disabled={page >= pages || loading}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Siguiente
+          </StoreAction>
+        </nav>
+      )}
       {filterDialogOpen && (
         <CatalogFilterDialog
           categories={categories}

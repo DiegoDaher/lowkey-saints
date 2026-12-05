@@ -84,8 +84,11 @@ test("navigation asks to resolve drafts and conflicts preserve values", async ({
     await request.get(fixture + "/test/inventory/state")
   ).json();
   expect(state.inventory[0].variants[0].stock).toBe(3);
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Recargar datos" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Recargar", exact: true })
+    .click();
   await expect(page.getByLabel("Prenda 1: M / Negro")).toHaveValue("3");
   await page.getByLabel("Prenda 1: M / Negro").fill("6");
   await page.getByRole("link", { name: "Productos", exact: true }).click();
@@ -129,17 +132,23 @@ test("catalog creates products and variants, edits and restores without losing s
     page.getByRole("dialog").getByText("XL / Azul", { exact: true })
   ).toBeVisible();
   await page.getByRole("button", { name: "Cerrar editor" }).click();
-  page.once("dialog", (d) => d.accept());
   await page
     .getByRole("button", { name: "Archivar Prenda 1", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Archivar", exact: true })
     .click();
   await page
     .getByRole("combobox", { name: "Estado", exact: true })
     .selectOption("archived");
   await page.getByRole("button", { name: "Aplicar filtros" }).click();
-  page.once("dialog", (d) => d.accept());
   await page
     .getByRole("button", { name: "Restaurar Prenda 1", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Restaurar", exact: true })
     .click();
   await page.getByRole("link", { name: "Inventario", exact: true }).click();
   await expect(page.getByLabel("Prenda 1: M / Negro")).toHaveValue("3");
@@ -157,4 +166,50 @@ test("operator cannot open product administration and mobile matrices remain usa
   await page.getByLabel("Prenda 1: M / Negro").focus();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Prenda 2: M / Negro")).toBeFocused();
+});
+
+test("color blocks show the base photo and the cell being edited", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/140210/inventario");
+  const withPhoto = page.getByRole("group", {
+    name: "Existencias de Prenda 2, color Negro",
+  });
+  await expect(
+    withPhoto.getByRole("img", { name: "Prenda 2 color Negro, vista frontal" })
+  ).toBeVisible();
+  await expect(withPhoto.getByText("Foto general")).toHaveCount(0);
+  const noPhoto = page.getByRole("group", {
+    name: "Existencias de Prenda 1, color Negro",
+  });
+  await expect(noPhoto.getByText("Sin foto", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Prenda 2: M / Negro").focus();
+  await expect(page.getByText("Editando:")).toContainText(
+    "Prenda 2 · Negro / M"
+  );
+  await page.getByLabel("Prenda 2: M / Negro").fill("4");
+  await expect(withPhoto.getByText("1 modificada")).toBeVisible();
+  await page.getByRole("button", { name: "Descartar", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Descartar", exact: true })
+    .click();
+  await expect(page.getByText("Editando:")).toHaveCount(0);
+  await expect(page.getByLabel("Prenda 2: M / Negro")).toHaveValue("3");
+});
+
+test("stock cells only accept whole numbers up to the limit", async ({
+  page,
+}) => {
+  await login(page, "operator");
+  await page.getByRole("link", { name: "Inventario", exact: true }).click();
+  const cell = page.getByLabel("Prenda 1: M / Negro");
+  await cell.fill("");
+  await cell.pressSequentially("1e-2.5x");
+  await expect(cell).toHaveValue("125");
+  await cell.fill("");
+  await cell.pressSequentially("1000009");
+  await expect(cell).toHaveValue("100000");
 });

@@ -1,7 +1,25 @@
 "use client";
 import { AdminLoading } from "./AdminFeedback";
 import AdminButton from "./AdminButton";
+import AdminBadge, { type AdminBadgeTone } from "./AdminBadge";
+import AdminEmptyState from "./AdminEmptyState";
+import AdminPagination from "./AdminPagination";
+import { useConfirm, type ConfirmOptions } from "./ConfirmDialog";
 import Spinner from "@/components/ui/Spinner";
+import {
+  ArrowLeft,
+  Ban,
+  BadgeCheck,
+  ChevronDown,
+  Clock,
+  History as HistoryIcon,
+  Inbox,
+  Phone,
+  RotateCw,
+  Truck,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,17 +36,46 @@ import type {
   OrderStatus,
   OrderHistoryEntry,
 } from "../../../supabase/functions/_shared/contracts";
+import type { Initial } from "./initial-data";
 
-const colors: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: "bg-amber-100 text-amber-950",
-  CONFIRMED: "bg-blue-100 text-blue-950",
-  SHIPPED: "bg-green-100 text-green-950",
-  CANCELLED: "bg-red-100 text-red-950",
+const tones: Record<OrderStatus, AdminBadgeTone> = {
+  PENDING_PAYMENT: "warning",
+  CONFIRMED: "info",
+  SHIPPED: "success",
+  CANCELLED: "danger",
 };
 const actions: Record<OrderAction, string> = {
   CONFIRMED: "Confirmar pago",
   SHIPPED: "Marcar enviado",
   CANCELLED: "Cancelar",
+};
+const actionIcons: Record<OrderAction, LucideIcon> = {
+  CONFIRMED: BadgeCheck,
+  SHIPPED: Truck,
+  CANCELLED: Ban,
+};
+const confirmations: Record<
+  OrderAction,
+  (order: AdminOrder) => ConfirmOptions
+> = {
+  CONFIRMED: (o) => ({
+    title: `¿Confirmar el pago del pedido #${o.orderNumber}?`,
+    description: `Total: $ ${o.totalAmount} MXN. La reserva de stock pasa a definitiva.`,
+    confirmLabel: "Confirmar pago",
+  }),
+  SHIPPED: (o) => ({
+    title: `¿Marcar el pedido #${o.orderNumber} como enviado?`,
+    description: "Este cambio no se puede deshacer.",
+    confirmLabel: "Marcar enviado",
+  }),
+  CANCELLED: (o) => ({
+    title: `¿Cancelar el pedido #${o.orderNumber}?`,
+    description:
+      "Las prendas reservadas vuelven al inventario. Este cambio no se puede deshacer.",
+    confirmLabel: "Cancelar pedido",
+    cancelLabel: "Volver",
+    tone: "danger",
+  }),
 };
 const origins = {
   CHECKOUT: "Compra",
@@ -102,18 +149,24 @@ function History({ orderId, revision }: { orderId: string; revision: number }) {
   );
 }
 
-export default function OrdersConsole() {
+export default function OrdersConsole({
+  initialOrders,
+}: {
+  initialOrders?: Initial<AdminOrder[]>;
+}) {
   const [accessLost, setAccessLost] = useState(false);
   useEffect(() => {
     const clear = () => setAccessLost(true);
     window.addEventListener("admin-access-lost", clear);
     return () => window.removeEventListener("admin-access-lost", clear);
   }, []);
-  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>(initialOrders?.data ?? []);
   const [filter, setFilter] = useState("");
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialOrders?.data);
   const [error, setError] = useState("");
+  // The server loaded page 1 without a filter; skip that first fetch only.
+  const seeded = useRef(initialOrders?.data ? "1|" : null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -122,6 +175,7 @@ export default function OrdersConsole() {
   const saving = Object.values(busy).some(Boolean);
   const request = useRef<AbortController | null>(null);
   const pending = useRef(new Set<string>());
+  const confirm = useConfirm();
 
   const refreshing = useRef(false);
   const lastRefresh = useRef(0);
@@ -161,8 +215,14 @@ export default function OrdersConsole() {
   );
 
   useEffect(() => {
-    // Fetches external data; defer the loading update to the async task.
-    void Promise.resolve().then(() => load());
+    if (seeded.current === `${page}|${filter}`) {
+      // Seeded by the server: only start the clock for expiry labels.
+      void Promise.resolve().then(() => setNow(Date.now()));
+    } else {
+      seeded.current = null;
+      // Fetches external data; defer the loading update to the async task.
+      void Promise.resolve().then(() => load());
+    }
     const refresh = () => {
       if (document.visibilityState === "visible" && pending.current.size === 0)
         void load(true);
@@ -178,14 +238,12 @@ export default function OrdersConsole() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [load]);
+  }, [load, page, filter]);
 
   async function transition(order: AdminOrder, status: OrderAction) {
-    if (
-      pending.current.has(order.id) ||
-      !window.confirm(`${actions[status]} — pedido #${order.orderNumber}?`)
-    )
-      return;
+    if (pending.current.has(order.id)) return;
+    if (!(await confirm(confirmations[status](order)))) return;
+    if (pending.current.has(order.id)) return;
     pending.current.add(order.id);
     setBusy((value) => ({ ...value, [order.id]: true }));
     setNotice("");
@@ -214,21 +272,28 @@ export default function OrdersConsole() {
     return <p role="alert">Tu acceso cambió. Verificando permisos…</p>;
   return (
     <main className="admin-form mx-auto w-full max-w-7xl space-y-6 p-6 md:p-10">
-      <Link prefetch={false} href="/140210" className="underline">
+      <Link
+        prefetch={false}
+        href="/140210"
+        className="inline-flex min-h-10 items-center gap-1.5 text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
+      >
+        <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
         Volver a administración
       </Link>
-      <h1 className="font-display text-4xl">Pedidos</h1>
-      <p>
-        Fechas en horario de Ciudad de México. Actualización automática cada 30
-        segundos.
-      </p>
-      <div className="flex flex-wrap items-end gap-4">
-        <div>
+      <div>
+        <h1 className="font-display text-4xl">Pedidos</h1>
+        <p className="mt-2 text-[var(--admin-muted)]">
+          Fechas en horario de Ciudad de México. Actualización automática cada
+          30 segundos.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-48">
           <label htmlFor="order-status">Estado</label>
           <select
             id="order-status"
             disabled={saving || loading}
-            className="ml-3 border p-2"
+            className="block w-full"
             value={filter}
             onChange={(e) => {
               setFilter(e.target.value);
@@ -237,7 +302,7 @@ export default function OrdersConsole() {
             }}
           >
             <option value="">Todos</option>
-            {Object.keys(colors).map((status) => (
+            {Object.keys(tones).map((status) => (
               <option key={status} value={status}>
                 {statusLabel(status)}
               </option>
@@ -245,7 +310,7 @@ export default function OrdersConsole() {
           </select>
         </div>
         <AdminButton
-          className="shop-button"
+          icon={RotateCw}
           disabled={loading || saving}
           onClick={() => void load()}
         >
@@ -259,10 +324,12 @@ export default function OrdersConsole() {
           label={orders.length ? "Actualizando pedidos…" : "Cargando pedidos…"}
         />
       ) : (
-        <p role="status">{notice}</p>
+        notice && <p role="status">{notice}</p>
       )}
       {!loading && !error && orders.length === 0 && (
-        <p>No hay pedidos en esta página.</p>
+        <AdminEmptyState icon={Inbox} title="No hay pedidos en esta página.">
+          Cambia el filtro de estado o vuelve a la página anterior.
+        </AdminEmptyState>
       )}
       <div className="space-y-4" aria-busy={loading}>
         {orders.map((order) => {
@@ -284,58 +351,128 @@ export default function OrdersConsole() {
             <section
               key={order.id}
               aria-label={`Pedido #${order.orderNumber}`}
-              className="space-y-3 border p-5"
+              className="admin-card"
             >
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-xl">#{order.orderNumber}</h2>
-                <span
-                  className={`rounded-full px-3 py-1 text-sm ${colors[order.status]}`}
-                >
-                  {statusLabel(order.status)}
-                </span>
-                {expired && <span>Reserva vencida</span>}
+              <div className="admin-card__header">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="admin-card__title text-lg">
+                    #{order.orderNumber}
+                  </h2>
+                  <AdminBadge tone={tones[order.status]}>
+                    {statusLabel(order.status)}
+                  </AdminBadge>
+                  {expired && (
+                    <AdminBadge tone="danger" icon={Clock}>
+                      Reserva vencida
+                    </AdminBadge>
+                  )}
+                </div>
+                <p className="text-lg font-semibold tabular-nums">
+                  Total $ {order.totalAmount} MXN
+                </p>
               </div>
-              <p>
-                {order.clientName} · {order.clientPhone}
-              </p>
-              <ul>
-                {order.items.map((item, index) => (
-                  <li key={index}>
-                    {item.quantity} × {item.productName} / {item.size} /{" "}
-                    {item.color} · $ {item.price}
-                  </li>
-                ))}
-              </ul>
-              <p>Total $ {order.totalAmount} MXN</p>
-              <p>
-                Creado: {date(order.createdAt)} · Vencimiento de reserva:{" "}
-                {date(order.expiresAt)}
-              </p>
-              <div className="flex flex-wrap gap-3">
-                {availableActions
-                  .filter((action) => !(action === "CONFIRMED" && expired))
-                  .map((action) => (
-                    <AdminButton
-                      key={action}
-                      className="shop-button"
-                      disabled={busy[order.id] || loading}
-                      pending={busy[order.id]}
-                      variant={action === "CANCELLED" ? "danger" : "primary"}
-                      onClick={() => void transition(order, action)}
+              <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+                <div className="space-y-1.5">
+                  <p className="flex items-center gap-2">
+                    <User
+                      aria-hidden="true"
+                      size={15}
+                      strokeWidth={1.75}
+                      className="text-[var(--admin-muted)]"
+                    />
+                    {order.clientName}
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Phone
+                      aria-hidden="true"
+                      size={15}
+                      strokeWidth={1.75}
+                      className="text-[var(--admin-muted)]"
+                    />
+                    <a
+                      className="underline-offset-2 hover:underline"
+                      href={`tel:${order.clientPhone}`}
                     >
-                      {actions[action]}
-                    </AdminButton>
+                      {order.clientPhone}
+                    </a>
+                  </p>
+                  <p
+                    suppressHydrationWarning
+                    className="admin-card__meta flex items-start gap-2"
+                  >
+                    <Clock
+                      aria-hidden="true"
+                      size={15}
+                      strokeWidth={1.75}
+                      className="mt-0.5 shrink-0"
+                    />
+                    <span>
+                      Creado: {date(order.createdAt)} · Vencimiento de reserva:{" "}
+                      {date(order.expiresAt)}
+                    </span>
+                  </p>
+                </div>
+                <ul className="divide-y divide-[#ebece7] rounded-lg border border-[#ebece7]">
+                  {order.items.map((item, index) => (
+                    <li
+                      key={index}
+                      className="flex items-baseline justify-between gap-3 px-3 py-2"
+                    >
+                      <span>
+                        {item.quantity} × {item.productName} / {item.size} /{" "}
+                        {item.color}
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        $ {item.price}
+                      </span>
+                    </li>
                   ))}
-                {busy[order.id] && <Spinner label="Guardando…" />}
+                </ul>
               </div>
+              {(availableActions.length > 0 || busy[order.id]) && (
+                <div className="admin-card__footer">
+                  {availableActions
+                    .filter((action) => !(action === "CONFIRMED" && expired))
+                    .sort(
+                      (a, b) =>
+                        Number(a === "CANCELLED") - Number(b === "CANCELLED")
+                    )
+                    .map((action) => (
+                      <AdminButton
+                        key={action}
+                        icon={actionIcons[action]}
+                        className={action === "CANCELLED" ? "sm:ml-auto" : ""}
+                        disabled={busy[order.id] || loading}
+                        pending={busy[order.id]}
+                        variant={action === "CANCELLED" ? "danger" : "primary"}
+                        onClick={() => void transition(order, action)}
+                      >
+                        {actions[action]}
+                      </AdminButton>
+                    ))}
+                  {busy[order.id] && <Spinner label="Guardando…" />}
+                </div>
+              )}
               <details
+                className="group"
                 onToggle={(e) => {
                   const open = e.currentTarget.open;
                   setExpanded((value) => ({ ...value, [order.id]: open }));
                 }}
               >
-                <summary className="cursor-pointer underline">
+                <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 font-medium text-[var(--admin-muted)] hover:text-[var(--admin-ink)] [&::-webkit-details-marker]:hidden">
+                  <HistoryIcon
+                    aria-hidden="true"
+                    size={15}
+                    strokeWidth={1.75}
+                  />
                   Historial
+                  <ChevronDown
+                    aria-hidden="true"
+                    size={15}
+                    strokeWidth={1.75}
+                    className="transition-transform group-open:rotate-180"
+                  />
                 </summary>
                 {expanded[order.id] && (
                   <History orderId={order.id} revision={revision} />
@@ -345,30 +482,20 @@ export default function OrdersConsole() {
           );
         })}
       </div>
-      <nav
-        className="flex items-center gap-4"
-        aria-label="Paginación de pedidos"
-      >
-        <AdminButton
-          disabled={page === 1 || loading || saving}
-          onClick={() => {
-            setPage((v) => v - 1);
-            setLoading(true);
-          }}
-        >
-          Anterior
-        </AdminButton>
-        <span>Página {page}</span>
-        <AdminButton
-          disabled={orders.length < 50 || loading || saving}
-          onClick={() => {
-            setPage((v) => v + 1);
-            setLoading(true);
-          }}
-        >
-          Siguiente
-        </AdminButton>
-      </nav>
+      <AdminPagination
+        label="Paginación de pedidos"
+        status={`Página ${page}`}
+        prevDisabled={page === 1 || loading || saving}
+        nextDisabled={orders.length < 50 || loading || saving}
+        onPrev={() => {
+          setPage((v) => v - 1);
+          setLoading(true);
+        }}
+        onNext={() => {
+          setPage((v) => v + 1);
+          setLoading(true);
+        }}
+      />
     </main>
   );
 }

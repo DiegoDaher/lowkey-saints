@@ -3,13 +3,20 @@
 import { useRef, useState } from "react";
 import QuickViewModal from "@/components/catalog/QuickViewModal";
 import { ProductCard } from "@/components/catalog/ProductCard";
+import { HoodieThinIcon } from "@/components/icons/PhosphorThin";
+import StoreAction from "@/components/ui/StoreAction";
 import type { Product } from "@/types/product";
 
 interface ProductGridProps {
   products: Product[];
+  /** When filters caused the empty result, offers a way back to everything. */
+  onClearFilters?: () => void;
 }
 
-export default function ProductGrid({ products }: ProductGridProps) {
+export default function ProductGrid({
+  products,
+  onClearFilters,
+}: ProductGridProps) {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -25,9 +32,22 @@ export default function ProductGrid({ products }: ProductGridProps) {
 
   if (products.length === 0) {
     return (
-      <p className="text-muted py-20 text-center text-sm">
-        No hay productos disponibles
-      </p>
+      <div className="flex flex-col items-center gap-4 py-16 text-center sm:py-20">
+        <HoodieThinIcon className="text-muted opacity-50" size={56} />
+        <p className="font-display text-2xl font-bold tracking-[0.04em] uppercase">
+          No hay productos disponibles
+        </p>
+        <p className="text-muted max-w-xs text-sm leading-6">
+          {onClearFilters
+            ? "Ninguna pieza coincide con estos filtros. Prueba con menos o vuelve a ver todo."
+            : "Estamos preparando el próximo drop. Vuelve pronto."}
+        </p>
+        {onClearFilters && (
+          <StoreAction onClick={onClearFilters} variant="secondary">
+            Limpiar filtros
+          </StoreAction>
+        )}
+      </div>
     );
   }
 

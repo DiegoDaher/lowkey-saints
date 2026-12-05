@@ -12,10 +12,10 @@ import ProfilePasswordForm from "@/components/admin/ProfilePasswordForm";
 export default async function ProfilePage() {
   const profile = await requireAdmin();
   const client = await supabaseServer();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
-  const email = user?.email || "Correo no disponible";
+  const { data } = await client.auth.getClaims();
+  const claimedEmail =
+    typeof data?.claims?.email === "string" ? data.claims.email : "";
+  const email = claimedEmail || "Correo no disponible";
   const roleLabel = profile.role === "ADMIN" ? "Administrador" : "Operador";
   return (
     <main className="admin-form mx-auto space-y-8 p-6 md:p-10">
@@ -38,7 +38,7 @@ export default async function ProfilePage() {
               aria-hidden="true"
               className="mb-5 flex size-16 items-center justify-center rounded-2xl border border-[#d7c39f] bg-white/70 text-2xl font-semibold text-[#694b20]"
             >
-              {user?.email?.charAt(0).toUpperCase() || <UserRound size={28} />}
+              {claimedEmail.charAt(0).toUpperCase() || <UserRound size={28} />}
             </div>
             <h2 id="profile-account-title" className="text-xl">
               Información de la cuenta

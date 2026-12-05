@@ -84,7 +84,7 @@ export class ShopService {
     return this.atomic(async (tx) => {
       const before = await tx.productVariant.findUnique({
         where: { id },
-        select: { isArchived: true },
+        select: { isArchived: true, color: true, productId: true },
       });
       const result = await tx.productVariant.updateMany({
         where: { id, version },
@@ -92,6 +92,18 @@ export class ShopService {
       });
       if (!before || !result.count)
         throw new AppError(409, "La variante cambió");
+      // Keep photos tagged with a renamed color, unless another variant
+      // still uses the old name.
+      if (typeof fields.color === "string" && fields.color !== before.color) {
+        const stillUsed = await tx.productVariant.count({
+          where: { productId: before.productId, color: before.color },
+        });
+        if (!stillUsed)
+          await tx.productImage.updateMany({
+            where: { productId: before.productId, color: before.color },
+            data: { color: fields.color },
+          });
+      }
       if (before.isArchived && fields.isArchived === false)
         await this.enqueueAvailable(tx, { id });
     });
@@ -263,6 +275,21 @@ export class ShopService {
           throw new AppError(409, "El producto cambió; recarga la vista");
       } else {
         id = (await tx.product.create({ data })).id;
+      }
+      const photoColors = new Set(
+        images.flatMap((im) => (im.color ? [im.color] : []))
+      );
+      if (photoColors.size) {
+        const known = new Set(
+          (
+            await tx.productVariant.findMany({
+              where: { productId: id },
+              select: { color: true },
+            })
+          ).map((v) => v.color)
+        );
+        if ([...photoColors].some((c) => !known.has(c)))
+          throw new AppError(400, "Color de imagen inválido");
       }
       const previous = (
         await tx.productImage.findMany({

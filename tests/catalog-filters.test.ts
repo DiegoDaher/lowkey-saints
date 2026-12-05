@@ -40,6 +40,7 @@ test("use case always excludes archived products and combines filters", async ()
   assert.deepEqual(received.where.salePrice, { gte: "10", lte: "99.50" });
   assert.deepEqual(received.where.variants.some, {
     isArchived: false,
+    stock: { gt: 0 },
     size: { in: ["M"] },
     color: { in: ["Negro"] },
   });
@@ -51,6 +52,12 @@ test("use case always excludes archived products and combines filters", async ()
     { total: page.total, page: page.page, pages: page.pages },
     { total: 49, page: 2, pages: 3 }
   );
+  // Even with no size/color filter, sold-out products are left out.
+  await useCase.execute(catalogQuery.parse({}));
+  assert.deepEqual(received.where.variants.some, {
+    isArchived: false,
+    stock: { gt: 0 },
+  });
 });
 
 test("card projection leaves out heavy and internal fields", () => {

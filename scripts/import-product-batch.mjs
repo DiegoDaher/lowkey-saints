@@ -197,12 +197,13 @@ try {
         [im.path]
       );
       await db.query(
-        'INSERT INTO "ProductImage" (id,"productId",path,alt,position) VALUES ($1,$2,$3,$4,$5)',
+        'INSERT INTO "ProductImage" (id,"productId",path,alt,color,position) VALUES ($1,$2,$3,$4,$5,$6)',
         [
           stableId(p.slug + ":image:" + position),
           p.id,
           im.path,
           im.alt,
+          p.variants.some((v) => v.color === im.color) ? im.color : null,
           position,
         ]
       );

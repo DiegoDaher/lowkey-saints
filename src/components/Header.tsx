@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Search, ShoppingBag, X } from "lucide-react";
+import { Menu, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -98,7 +98,7 @@ export default function Header() {
                       ? "true"
                       : undefined
                   }
-                  className="store-link store-nav-link font-display text-m font-semibold tracking-[0.12em]"
+                  className="store-link store-nav-link font-display text-base font-semibold tracking-[0.12em]"
                   href={category.value === "Todas" ? "/#inicio" : "/#catalogo"}
                   onNavigate={() => selectCategory(category.value)}
                 >
@@ -110,13 +110,6 @@ export default function Header() {
         </nav>
 
         <div className="flex min-w-11 items-center justify-end gap-1">
-          <button
-            aria-label="Buscar (próximamente)"
-            className="store-icon flex size-11 items-center justify-center"
-            type="button"
-          >
-            <Search aria-hidden="true" size={20} strokeWidth={1.6} />
-          </button>
           <button
             aria-haspopup="dialog"
             aria-label={

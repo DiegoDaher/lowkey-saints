@@ -75,10 +75,13 @@ test("administrator creates both roles and handles duplicate email and mail fail
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Ya existe"
   );
-  page.on("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("button", { name: "Enviar enlace para establecer contraseña" })
     .last()
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Enviar enlace", exact: true })
     .click();
   await expect(
     page

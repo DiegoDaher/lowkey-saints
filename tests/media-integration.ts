@@ -196,6 +196,74 @@ export async function mediaIntegration(db: PrismaClient) {
   );
   assert(race[1].status === "fulfilled", "cleanup race completes");
 
+  // Photo colors: only existing variant colors, renamed together with them.
+  const front = await upload(),
+    back = await upload();
+  const colorDraft = input([front.path, back.path]);
+  await rejects(
+    () =>
+      shop.saveProduct(
+        {
+          ...colorDraft,
+          images: [{ ...colorDraft.images[0], color: "Negro" }],
+        },
+        undefined,
+        actor
+      ),
+    400
+  );
+  const colored = await shop.saveProduct(colorDraft, undefined, actor);
+  assert(
+    colored.images.every((im) => im.color === null),
+    "photos default to general"
+  );
+  const variant = await db.productVariant.create({
+    data: {
+      productId: colored.id,
+      size: "M",
+      color: "Negro",
+      sku: "COLOR-" + crypto.randomUUID(),
+    },
+  });
+  const tagged = await shop.saveProduct(
+    {
+      ...colorDraft,
+      images: [
+        { ...colorDraft.images[0], color: "Negro" },
+        colorDraft.images[1],
+      ],
+      version: colored.version,
+    },
+    colored.id,
+    actor
+  );
+  assert(
+    tagged.images[0].color === "Negro" && tagged.images[1].color === null,
+    "photo color persisted"
+  );
+  await rejects(
+    () =>
+      shop.saveProduct(
+        {
+          ...colorDraft,
+          images: [{ ...colorDraft.images[0], color: "Rojo" }],
+          version: tagged.version,
+        },
+        colored.id,
+        actor
+      ),
+    400
+  );
+  await shop.updateVariant(variant.id, variant.version, { color: "Carbón" });
+  assert(
+    (
+      await db.productImage.findFirstOrThrow({
+        where: { productId: colored.id, path: front.path },
+      })
+    ).color === "Carbón",
+    "renaming the last variant of a color renames its photos"
+  );
+
   for (const role of ["anon", "authenticated", "lowkey_api"]) {
     let allowed = false;
     try {
@@ -217,7 +285,10 @@ export async function mediaIntegration(db: PrismaClient) {
   await db.adminProfile.create({ data: { id: actor, role: "ADMIN" } });
   const handler = createApiHandler(db, {
     auth: {
-      getUser: async () => ({ data: { user: { id: actor } }, error: null }),
+      getClaims: async () => ({
+        data: { claims: { sub: actor } },
+        error: null,
+      }),
     },
     storage: {
       from: () => ({

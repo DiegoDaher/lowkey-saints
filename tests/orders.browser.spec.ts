@@ -109,11 +109,17 @@ test("manual transitions, history, conflicts, filter and pagination", async ({
   await expect(
     card.getByText("Pendiente de pago", { exact: true })
   ).toBeVisible();
-  page.once("dialog", (dialog) => dialog.dismiss());
   await card.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Volver", exact: true })
+    .click();
   expect(writes).toBe(0);
-  page.once("dialog", (dialog) => dialog.accept());
   await card.getByRole("button", { name: "Confirmar pago" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Confirmar pago", exact: true })
+    .click();
   await expect(card.getByText("Confirmado", { exact: true })).toBeVisible();
   await expect(
     card.getByRole("button", { name: "Cancelar", exact: true })
@@ -124,8 +130,11 @@ test("manual transitions, history, conflicts, filter and pagination", async ({
   ).toBeVisible();
   await expect(card.getByText(/Historial previo no disponible/)).toBeVisible();
   conflict = true;
-  page.once("dialog", (dialog) => dialog.accept());
   await card.getByRole("button", { name: "Marcar enviado" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Marcar enviado", exact: true })
+    .click();
   await expect(
     page.getByText(/El pedido cambió.*Se actualizaron/)
   ).toBeVisible();

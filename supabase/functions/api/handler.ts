@@ -54,15 +54,43 @@ const auth = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   { auth: { persistSession: false, autoRefreshToken: false } }
 );
+/** Collects per-request phase durations for the Server-Timing header. */
+class Timing {
+  private entries: string[] = [];
+  private start = performance.now();
+  async measure<T>(name: string, run: () => Promise<T>): Promise<T> {
+    const t = performance.now();
+    try {
+      return await run();
+    } finally {
+      this.entries.push(`${name};dur=${(performance.now() - t).toFixed(1)}`);
+    }
+  }
+  measureSync<T>(name: string, run: () => T): T {
+    const t = performance.now();
+    try {
+      return run();
+    } finally {
+      this.entries.push(`${name};dur=${(performance.now() - t).toFixed(1)}`);
+    }
+  }
+  header() {
+    return [
+      ...this.entries,
+      `total;dur=${(performance.now() - this.start).toFixed(1)}`,
+    ].join(", ");
+  }
+}
 const origins = (Deno.env.get("ALLOWED_ORIGINS") || "http://localhost:3000")
   .split(",")
   .map((s) => s.trim());
 function decorate<T>(value: T): T {
+  const storage = productStorage(auth);
   return JSON.parse(JSON.stringify(value), (key, val) => {
     if (key === "images" && Array.isArray(val))
       return val.map((im) => ({
         ...im,
-        url: productStorage(auth).publicUrl(im.path),
+        url: storage.publicUrl(im.path),
       }));
     return val;
   });
@@ -80,17 +108,25 @@ export function createApiHandler(
   const finances = new CalculateFinancialMarginsUseCase(shop);
   async function administrator(
     req: Request,
-    permission: AdminPermission | null
+    permission: AdminPermission | null,
+    timing: Timing
   ) {
     const bearer = req.headers
       .get("authorization")
       ?.match(/^Bearer (.+)$/)?.[1];
     if (!bearer) throw new AppError(401, "Inicia sesión");
-    const { data, error } = await auth.auth.getUser(bearer);
-    if (error || !data.user) throw new AppError(401, "Sesión no válida");
-    const profile = await db.adminProfile.findUnique({
-      where: { id: data.user.id },
-    });
+    // getClaims verifies the JWT locally against the cached JWKS when the
+    // project signs with asymmetric keys; with a legacy secret it falls back
+    // to the same Auth request getUser makes. The profile lookup below keeps
+    // deactivation immediate either way.
+    const { data, error } = await timing.measure("auth", () =>
+      auth.auth.getClaims(bearer)
+    );
+    const userId = data?.claims?.sub;
+    if (error || !userId) throw new AppError(401, "Sesión no válida");
+    const profile = await timing.measure("profile", () =>
+      db.adminProfile.findUnique({ where: { id: userId } })
+    );
     if (
       !profile?.active ||
       !permission ||
@@ -111,13 +147,22 @@ export function createApiHandler(
     };
     if (origin && origins.includes(origin)) {
       headers["Access-Control-Allow-Origin"] = origin;
+      headers["Timing-Allow-Origin"] = origin;
       headers["Access-Control-Allow-Headers"] =
         "authorization, apikey, content-type, x-client-info";
       headers["Access-Control-Allow-Methods"] =
         "GET,POST,PUT,PATCH,DELETE,OPTIONS";
     }
-    const json = (data: unknown, status = 200) =>
-      new Response(JSON.stringify(decorate(data)), { status, headers });
+    const timing = new Timing();
+    const json = (data: unknown, status = 200) => {
+      const payload = timing.measureSync("serialize", () =>
+        JSON.stringify(decorate(data))
+      );
+      return new Response(payload, {
+        status,
+        headers: { ...headers, "Server-Timing": timing.header() },
+      });
+    };
     try {
       if (origin && !origins.includes(origin))
         throw new AppError(403, "Origen no autorizado");
@@ -130,7 +175,7 @@ export function createApiHandler(
       const method = req.method;
       const adminRoute = route.startsWith("/v1/admin");
       const profile = adminRoute
-        ? await administrator(req, adminPermission(route, method))
+        ? await administrator(req, adminPermission(route, method), timing)
         : null;
       // RFC 8058 one-click unsubscribe: mail providers POST from shared IPs, so
       // only the global budget applies. The token is an unguessable UUID.
@@ -242,21 +287,27 @@ export function createApiHandler(
             : sort === "precio-desc"
               ? [{ salePrice: "desc" }, { id: "asc" }]
               : [{ createdAt: "desc" }, { id: "asc" }];
-        const [items, total] = await db.$transaction([
-          db.product.findMany({
-            where,
-            include: {
-              ...productInclude,
-              variants: profile
-                ? productInclude.variants
-                : { ...productInclude.variants, where: { isArchived: false } },
-            },
-            orderBy,
-            skip: (page - 1) * take,
-            take,
-          }),
-          db.product.count({ where }),
-        ]);
+        // Two independent reads: no transaction needed, so they run in parallel.
+        const [items, total] = await timing.measure("query", () =>
+          Promise.all([
+            db.product.findMany({
+              where,
+              include: {
+                ...productInclude,
+                variants: profile
+                  ? productInclude.variants
+                  : {
+                      ...productInclude.variants,
+                      where: { isArchived: false },
+                    },
+              },
+              orderBy,
+              skip: (page - 1) * take,
+              take,
+            }),
+            db.product.count({ where }),
+          ])
+        );
         return json({ items, total, page, pages: Math.ceil(total / take) });
       }
       if (route.startsWith("/v1/products/") && method === "GET") {
@@ -505,49 +556,51 @@ export function createApiHandler(
         const where: Prisma.RestockSubscriptionWhereInput = f.delivery
           ? { ...base, notifications: { some: { status: f.delivery } } }
           : base;
-        const [items, total, ...counts] = await db.$transaction([
-          db.restockSubscription.findMany({
-            where,
-            select: {
-              id: true,
-              email: true,
-              status: true,
-              generation: true,
-              createdAt: true,
-              variant: {
-                select: {
-                  size: true,
-                  color: true,
-                  stock: true,
-                  product: { select: { name: true } },
+        const [items, total, ...counts] = await timing.measure("query", () =>
+          Promise.all([
+            db.restockSubscription.findMany({
+              where,
+              select: {
+                id: true,
+                email: true,
+                status: true,
+                generation: true,
+                createdAt: true,
+                variant: {
+                  select: {
+                    size: true,
+                    color: true,
+                    stock: true,
+                    product: { select: { name: true } },
+                  },
+                },
+                notifications: {
+                  orderBy: { generation: "desc" },
+                  select: {
+                    id: true,
+                    generation: true,
+                    status: true,
+                    attempts: true,
+                    lastError: true,
+                    availableAt: true,
+                    sentAt: true,
+                    firstAttemptAt: true,
+                    createdAt: true,
+                  },
                 },
               },
-              notifications: {
-                orderBy: { generation: "desc" },
-                select: {
-                  id: true,
-                  generation: true,
-                  status: true,
-                  attempts: true,
-                  lastError: true,
-                  availableAt: true,
-                  sentAt: true,
-                  firstAttemptAt: true,
-                  createdAt: true,
-                },
-              },
-            },
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            take,
-            skip: (f.page - 1) * take,
-          }),
-          db.restockSubscription.count({ where }),
-          ...notificationStatuses.map((status) =>
-            db.restockSubscription.count({
-              where: { ...base, notifications: { some: { status } } },
-            })
-          ),
-        ]);
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              take,
+              skip: (f.page - 1) * take,
+            }),
+            db.restockSubscription.count({ where }),
+            ...notificationStatuses.map((status) =>
+              db.restockSubscription.count({
+                where: { ...base, notifications: { some: { status } } },
+              })
+            ),
+          ])
+        );
         const now = new Date();
         return json({
           items: items.map((s) => ({

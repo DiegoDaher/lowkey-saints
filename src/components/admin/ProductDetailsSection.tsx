@@ -1,5 +1,22 @@
 import AdminButton from "./AdminButton";
+import { Plus, Trash2 } from "lucide-react";
 import type { ProductDraft } from "./product-draft";
+import NumericInput from "./fields/NumericInput";
+import CharCounter from "./fields/CharCounter";
+import { fieldLimits } from "../../../supabase/functions/_shared/contracts";
+
+const longTexts = [
+  ["description", "Descripción"],
+  ["materials", "Materiales"],
+  ["specifications", "Especificaciones"],
+] as const;
+const sizeColumns = [
+  ["chestCm", "Pecho"],
+  ["waistCm", "Cintura"],
+  ["hipCm", "Cadera"],
+] as const;
+type Measurement = ProductDraft["measurements"][number];
+
 export default function ProductDetailsSection({
   draft,
   update,
@@ -11,15 +28,16 @@ export default function ProductDetailsSection({
   error: (field: string) => React.ReactNode;
   id: string;
 }) {
+  function setMeasurement(i: number, patch: Partial<Measurement>) {
+    update({
+      measurements: draft.measurements.map((v, j) =>
+        j === i ? { ...v, ...patch } : v
+      ),
+    });
+  }
   return (
     <div className="space-y-5">
-      {(
-        [
-          ["description", "Descripción"],
-          ["materials", "Materiales"],
-          ["specifications", "Especificaciones"],
-        ] as const
-      ).map(([key, label]) => (
+      {longTexts.map(([key, label]) => (
         <div key={key}>
           <label htmlFor={id + key}>{label}</label>
           <textarea
@@ -27,10 +45,14 @@ export default function ProductDetailsSection({
             name={key}
             value={draft[key]}
             rows={3}
-            maxLength={
-              key === "description" ? 10000 : key === "materials" ? 2000 : 5000
-            }
+            maxLength={fieldLimits[key]}
+            aria-describedby={id + key + "count"}
             onChange={(e) => update({ [key]: e.target.value })}
+          />
+          <CharCounter
+            id={id + key + "count"}
+            length={draft[key].length}
+            max={fieldLimits[key]}
           />
           {error(key)}
         </div>
@@ -41,45 +63,50 @@ export default function ProductDetailsSection({
         <div id={id + "measurements"} tabIndex={-1}>
           {draft.measurements.map((m, i) => (
             <div className="admin-measurement-row" key={i}>
-              {(["size", "chestCm", "waistCm", "hipCm"] as const).map(
-                (key, n) => (
-                  <label key={key}>
-                    {["Talla", "Pecho", "Cintura", "Cadera"][n]}
-                    <input
-                      aria-label={`${["Talla", "Pecho", "Cintura", "Cadera"][n]} de medida ${i + 1}`}
-                      value={m[key] ?? ""}
-                      type={key === "size" ? "text" : "number"}
-                      min="0.01"
-                      step="0.01"
-                      onChange={(e) =>
-                        update({
-                          measurements: draft.measurements.map((v, j) =>
-                            j === i
-                              ? { ...v, [key]: e.target.value || null }
-                              : v
-                          ),
-                        })
-                      }
-                    />
-                  </label>
-                )
-              )}
+              <label>
+                Talla
+                <input
+                  aria-label={`Talla de medida ${i + 1}`}
+                  value={m.size}
+                  maxLength={fieldLimits.size}
+                  autoComplete="off"
+                  onChange={(e) => setMeasurement(i, { size: e.target.value })}
+                />
+              </label>
+              {sizeColumns.map(([key, label]) => (
+                <label key={key}>
+                  {label}
+                  <NumericInput
+                    aria-label={`${label} de medida ${i + 1} en centímetros`}
+                    intDigits={fieldLimits.cmIntDigits}
+                    decimals={2}
+                    value={m[key] ?? ""}
+                    onValueChange={(v) =>
+                      setMeasurement(i, { [key]: v || null })
+                    }
+                  />
+                </label>
+              ))}
               <AdminButton
                 type="button"
+                variant="danger"
+                iconOnly
+                icon={Trash2}
+                aria-label={`Quitar talla ${i + 1}`}
+                className="self-end"
                 onClick={() =>
                   update({
                     measurements: draft.measurements.filter((_, j) => j !== i),
                   })
                 }
-              >
-                Quitar talla {i + 1}
-              </AdminButton>
+              />
             </div>
           ))}
         </div>
         <AdminButton
           type="button"
           disabled={draft.measurements.length >= 30}
+          icon={Plus}
           onClick={() =>
             update({
               measurements: [
@@ -95,13 +122,13 @@ export default function ProductDetailsSection({
       <div className="grid gap-4 sm:grid-cols-2">
         <label>
           Estatura del modelo (cm)
-          <input
+          <NumericInput
             id={id + "modelHeightCm"}
-            type="number"
-            min="0.01"
-            step="0.01"
+            intDigits={fieldLimits.cmIntDigits}
+            decimals={2}
+            placeholder="175"
             value={draft.modelHeightCm ?? ""}
-            onChange={(e) => update({ modelHeightCm: e.target.value || null })}
+            onValueChange={(v) => update({ modelHeightCm: v || null })}
           />
           {error("modelHeightCm")}
         </label>
@@ -110,7 +137,8 @@ export default function ProductDetailsSection({
           <input
             id={id + "modelSize"}
             value={draft.modelSize ?? ""}
-            maxLength={30}
+            maxLength={fieldLimits.modelSize}
+            autoComplete="off"
             onChange={(e) => update({ modelSize: e.target.value || null })}
           />
           {error("modelSize")}

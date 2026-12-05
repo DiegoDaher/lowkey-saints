@@ -66,11 +66,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims refreshes the session cookies when needed and verifies the JWT
+  // locally (asymmetric signing keys) instead of calling Auth on every request.
+  const { data } = await supabase.auth.getClaims();
 
-  if (!user && !publicRoute) {
+  if (!data?.claims?.sub && !publicRoute) {
     return denyAccess();
   }
 

@@ -2,15 +2,21 @@
 import { useEffect, useId, useRef, useState } from "react";
 import AdminModal from "./AdminModal";
 import AdminButton from "./AdminButton";
+import { RotateCw, Save, SaveAll, TriangleAlert, Undo2 } from "lucide-react";
 import ProductMediaEditor, { type ProductPhoto } from "./ProductMediaEditor";
 import ProductDetailsSection from "./ProductDetailsSection";
 import ProductLookSection from "./ProductLookSection";
 import Spinner from "@/components/ui/Spinner";
 import { ApiError } from "@/lib/api";
+import { productColors } from "@/lib/catalog-product";
 import {
+  fieldLimits,
   productInput,
   type CatalogProduct,
 } from "../../../supabase/functions/_shared/contracts";
+import { filterSlug } from "@/lib/input-filters";
+import NumericInput from "./fields/NumericInput";
+import CharCounter from "./fields/CharCounter";
 import {
   productDraft,
   productSections,
@@ -18,6 +24,19 @@ import {
   type ProductDraft,
 } from "./product-draft";
 type Call = <T>(path: string, options?: RequestInit) => Promise<T>;
+const measurementLabels: Record<string, string> = {
+  size: "talla",
+  chestCm: "pecho",
+  waistCm: "cintura",
+  hipCm: "cadera",
+};
+/** En las medidas indica la fila y la columna, no solo el error. */
+function issueMessage(path: PropertyKey[], message: string) {
+  const [field, row, column] = path;
+  if (field !== "measurements" || typeof row !== "number") return message;
+  const label = measurementLabels[String(column)];
+  return `Talla ${row + 1}${label ? ` · ${label}` : ""}: ${message}`;
+}
 export default function ProductEditor({
   product,
   categories,
@@ -111,11 +130,14 @@ export default function ProductEditor({
       </small>
     ) : null;
   }
-  function fieldProps(key: string) {
+  function fieldProps(key: string, hint?: string) {
+    const described = [errors[key] ? id + key + "error" : "", hint ?? ""]
+      .filter(Boolean)
+      .join(" ");
     return {
       id: id + key,
       "aria-invalid": !!errors[key],
-      "aria-describedby": errors[key] ? id + key + "error" : undefined,
+      "aria-describedby": described || undefined,
     };
   }
   async function save(close: boolean) {
@@ -126,7 +148,7 @@ export default function ProductEditor({
       const next: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
         const field = String(issue.path[0]);
-        next[field] ??= issue.message;
+        next[field] ??= issueMessage(issue.path, issue.message);
       }
       const first = Object.keys(next)[0];
       focusField.current = first;
@@ -204,8 +226,12 @@ export default function ProductEditor({
         >
           {label}
           {Object.keys(errors).some((key) => fieldSection[key] === i) && (
-            <span className="admin-tab-error" aria-label="Contiene errores">
-              !
+            <span
+              className="admin-tab-error"
+              role="img"
+              aria-label="Contiene errores"
+            >
+              <TriangleAlert aria-hidden="true" size={14} strokeWidth={2} />
             </span>
           )}
         </button>
@@ -245,6 +271,7 @@ export default function ProductEditor({
               pending={busy && !savingClose}
               disabled={blocked || uploading || unresolved}
               variant="primary"
+              icon={Save}
             >
               Guardar cambios
             </AdminButton>
@@ -252,6 +279,7 @@ export default function ProductEditor({
               type="button"
               disabled={blocked || uploading || unresolved}
               pending={busy && savingClose}
+              icon={SaveAll}
               onClick={() => void save(true)}
             >
               Guardar y cerrar
@@ -264,12 +292,16 @@ export default function ProductEditor({
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {loadFailed && (
-        <AdminButton type="button" onClick={reload}>
+        <AdminButton type="button" icon={RotateCw} onClick={reload}>
           Reintentar carga
         </AdminButton>
       )}
       {conflict && !confirmReload && (
-        <AdminButton type="button" onClick={() => setConfirmReload(true)}>
+        <AdminButton
+          type="button"
+          icon={RotateCw}
+          onClick={() => setConfirmReload(true)}
+        >
           Recargar producto
         </AdminButton>
       )}
@@ -279,7 +311,12 @@ export default function ProductEditor({
           <AdminButton type="button" onClick={() => setConfirmReload(false)}>
             Seguir editando
           </AdminButton>
-          <AdminButton type="button" variant="danger" onClick={reload}>
+          <AdminButton
+            type="button"
+            variant="danger"
+            icon={Undo2}
+            onClick={reload}
+          >
             Descartar y recargar
           </AdminButton>
         </div>
@@ -303,37 +340,58 @@ export default function ProductEditor({
                 <label>
                   Nombre
                   <input
-                    {...fieldProps("name")}
+                    {...fieldProps("name", id + "namecount")}
                     name="name"
                     required
+                    maxLength={fieldLimits.name}
                     value={draft.name}
                     onChange={(e) => update({ name: e.target.value })}
+                  />
+                  <CharCounter
+                    id={id + "namecount"}
+                    length={draft.name.length}
+                    max={fieldLimits.name}
                   />
                   {fieldError("name")}
                 </label>
                 <label>
                   Dirección del producto
                   <input
-                    {...fieldProps("slug")}
+                    {...fieldProps("slug", id + "slugcount")}
                     name="slug"
                     required
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={fieldLimits.slug}
                     value={draft.slug}
                     placeholder="camiseta-esencial"
-                    onChange={(e) => update({ slug: e.target.value })}
+                    onChange={(e) =>
+                      update({
+                        slug: filterSlug(e.target.value).slice(
+                          0,
+                          fieldLimits.slug
+                        ),
+                      })
+                    }
+                  />
+                  <CharCounter
+                    id={id + "slugcount"}
+                    length={draft.slug.length}
+                    max={fieldLimits.slug}
                   />
                   {fieldError("slug")}
                 </label>
                 <label>
                   Precio de venta MXN
-                  <input
+                  <NumericInput
                     {...fieldProps("salePrice")}
                     name="salePrice"
-                    type="number"
-                    min="0"
-                    step="0.01"
                     required
+                    intDigits={fieldLimits.moneyIntDigits}
+                    decimals={2}
+                    placeholder="0.00"
                     value={draft.salePrice}
-                    onChange={(e) => update({ salePrice: e.target.value })}
+                    onValueChange={(salePrice) => update({ salePrice })}
                   />
                   {fieldError("salePrice")}
                 </label>
@@ -385,12 +443,17 @@ export default function ProductEditor({
                     key={(record?.id ?? "new") + ":" + (record?.version ?? 0)}
                     initialImages={photos}
                     name={draft.name}
+                    colors={productColors(record?.variants ?? [])}
                     call={call}
                     disabled={busy}
                     onChange={(next) => {
                       setPhotos(next);
                       update({
-                        images: next.map(({ path, alt }) => ({ path, alt })),
+                        images: next.map(({ path, alt, color }) => ({
+                          path,
+                          alt,
+                          color,
+                        })),
                       });
                     }}
                     onState={(active, pending) => {

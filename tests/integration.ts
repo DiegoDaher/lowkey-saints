@@ -866,14 +866,14 @@ Deno.test({
       };
       const fakeAuth = {
         auth: {
-          getUser: (token: string) => {
+          getClaims: (token: string) => {
             const profile = profiles[token as keyof typeof profiles];
             return Promise.resolve({
               data: {
-                user: profile
-                  ? { id: profile.id }
+                claims: profile
+                  ? { sub: profile.id }
                   : token === "UNASSIGNED"
-                    ? { id: "00000000-0000-4000-8000-000000000099" }
+                    ? { sub: "00000000-0000-4000-8000-000000000099" }
                     : null,
               },
               error:
@@ -892,13 +892,13 @@ Deno.test({
       let deliveries = 0;
       const usersHandler = createApiHandler(db, {
         auth: {
-          getUser: (token: string) =>
+          getClaims: (token: string) =>
             token === "ADMIN"
               ? Promise.resolve({
-                  data: { user: { id: usersAdmin.id } },
+                  data: { claims: { sub: usersAdmin.id } },
                   error: null,
                 })
-              : fakeAuth.auth.getUser(token),
+              : fakeAuth.auth.getClaims(token),
           admin: {
             createUser: ({ email }: { email: string }) => {
               if ([...createdEmails.values()].includes(email))

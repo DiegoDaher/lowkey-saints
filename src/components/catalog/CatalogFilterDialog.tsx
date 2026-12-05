@@ -155,7 +155,7 @@ export default function CatalogFilterDialog({
             <label className="text-muted text-xs">
               Desde
               <input
-                className="store-field text-ink mt-2 min-h-11 w-full rounded-full border px-4 text-sm"
+                className="store-field text-ink mt-2 min-h-11 w-full rounded-full border px-4 text-base sm:text-sm"
                 inputMode="numeric"
                 min="0"
                 onChange={(event) => {
@@ -173,7 +173,7 @@ export default function CatalogFilterDialog({
             <label className="text-muted text-xs">
               Hasta
               <input
-                className="store-field text-ink mt-2 min-h-11 w-full rounded-full border px-4 text-sm"
+                className="store-field text-ink mt-2 min-h-11 w-full rounded-full border px-4 text-base sm:text-sm"
                 inputMode="numeric"
                 min="0"
                 onChange={(event) => {
@@ -204,7 +204,7 @@ export default function CatalogFilterDialog({
             <div className="flex flex-wrap gap-2">
               {availableSizes.map((size) => (
                 <label
-                  className="store-choice border-line flex min-h-11 min-w-11 cursor-pointer items-center justify-center border px-3 text-xs"
+                  className="store-choice border-line flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border px-3 text-sm"
                   key={size}
                 >
                   <input

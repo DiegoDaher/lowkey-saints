@@ -114,7 +114,7 @@ export default function AdminNavigation({ role }: { role: AdminRole }) {
             setOpen(true);
           }}
         >
-          <Menu size={18} />
+          <Menu aria-hidden="true" size={18} />
           Menú
         </AdminButton>
       </div>
@@ -128,7 +128,7 @@ export default function AdminNavigation({ role }: { role: AdminRole }) {
         <div className="flex items-center justify-between gap-4">
           <strong>Administración</strong>
           <AdminButton type="button" onClick={close} aria-label="Cerrar menú">
-            <X size={18} />
+            <X aria-hidden="true" size={18} />
           </AdminButton>
         </div>
         {links}

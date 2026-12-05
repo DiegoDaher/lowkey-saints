@@ -17,7 +17,12 @@ export function productDraft(
     isArchived: p?.isArchived ?? false,
     version: p?.version,
     categoryIds: p?.categories.map((c) => c.category.id) ?? [],
-    images: p?.images.map((i) => ({ path: i.path, alt: i.alt })) ?? [],
+    images:
+      p?.images.map((i) => ({
+        path: i.path,
+        alt: i.alt,
+        color: i.color ?? null,
+      })) ?? [],
     measurements:
       p?.measurements.map((m) => ({
         size: m.size,

@@ -1,15 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-export function useCategories() {
-  const [categories, setCategories] = useState<{ id: string; name: string }[]>(
-    []
-  );
+import type { Category, Initial } from "./initial-data";
+export function useCategories(initial?: Initial<Category[]>) {
+  const [categories, setCategories] = useState<Category[]>(initial?.data ?? []);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  // Server-loaded categories skip the first fetch; a retry always refetches.
+  const seeded = useRef<number | null>(initial?.data ? 0 : null);
   useEffect(() => {
+    if (seeded.current === revision) return;
+    seeded.current = null;
     const controller = new AbortController();
-    void api<typeof categories>("/categories", { signal: controller.signal })
+    void api<Category[]>("/categories", { signal: controller.signal })
       .then((value) => {
         if (!controller.signal.aborted) {
           setCategories(value);

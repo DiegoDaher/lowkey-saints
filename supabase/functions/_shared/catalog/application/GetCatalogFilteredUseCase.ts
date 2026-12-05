@@ -31,17 +31,16 @@ export function catalogWhere(
           },
         }
       : {}),
-    ...(sizes.length || colors.length
-      ? {
-          variants: {
-            some: {
-              isArchived: false,
-              ...(sizes.length ? { size: { in: sizes } } : {}),
-              ...(colors.length ? { color: { in: colors } } : {}),
-            },
-          },
-        }
-      : {}),
+    // Sold-out products stay out of the catalog: at least one active variant
+    // must have stock and, if size/color are filtered, match them too.
+    variants: {
+      some: {
+        isArchived: false,
+        stock: { gt: 0 },
+        ...(sizes.length ? { size: { in: sizes } } : {}),
+        ...(colors.length ? { color: { in: colors } } : {}),
+      },
+    },
   };
 }
 

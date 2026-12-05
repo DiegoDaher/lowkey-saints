@@ -41,7 +41,20 @@ function seedInventory() {
     categories: [
       { category: { id: categoryId, name: "Camisetas", slug: "camisetas" } },
     ],
-    images: [],
+    // Prenda 2 has a photo tagged with its color; Prenda 1 has none.
+    images:
+      n === 2
+        ? [
+            {
+              id: "50000000-0000-4000-8000-000000000002",
+              path: "50000000-0000-4000-8000-000000000002.webp",
+              alt: "Prenda 2 color Negro, vista frontal",
+              color: "Negro",
+              position: 0,
+              url: "/images/editorial/alo-coffee.webp",
+            },
+          ]
+        : [],
     measurements: [],
     complements: [],
     variants: [
@@ -546,6 +559,16 @@ createServer(async (req, res) => {
     }
   } else if (req.url === "/health") {
     res.end("{}");
+  } else if (
+    email &&
+    !revoked.has(email) &&
+    req.url.startsWith("/functions/v1/api/v1/admin/")
+  ) {
+    // Valid session, route not modelled here: specs mock it in the browser,
+    // so the server-side first load fails softly and the workspace refetches.
+    res
+      .writeHead(503)
+      .end(JSON.stringify({ error: "Not served by the auth fixture" }));
   } else {
     res.writeHead(401).end(JSON.stringify({ message: "Invalid test session" }));
   }

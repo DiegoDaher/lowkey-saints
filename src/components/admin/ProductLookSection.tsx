@@ -3,6 +3,8 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { CatalogProduct } from "../../../supabase/functions/_shared/contracts";
 import AdminButton from "./AdminButton";
+import AdminPagination from "./AdminPagination";
+import { RotateCw, X } from "lucide-react";
 import Spinner from "@/components/ui/Spinner";
 type Call = <T>(path: string, options?: RequestInit) => Promise<T>;
 export default function ProductLookSection({
@@ -122,6 +124,8 @@ export default function ProductLookSection({
                 Prenda no disponible{" "}
                 <AdminButton
                   type="button"
+                  size="sm"
+                  icon={X}
                   disabled={disabled}
                   onClick={() => onChange(selected.filter((v) => v !== id))}
                 >
@@ -150,6 +154,7 @@ export default function ProductLookSection({
           {error}{" "}
           <AdminButton
             type="button"
+            icon={RotateCw}
             onClick={() => {
               setLoading(true);
               setRevision((v) => v + 1);
@@ -169,32 +174,20 @@ export default function ProductLookSection({
         !result.items.some(
           (p) => p.id !== productId && !selected.includes(p.id)
         ) && <p>No hay más prendas para esta búsqueda.</p>}
-      <nav
-        className="flex items-center gap-3"
-        aria-label="Paginación de complementos"
-      >
-        <AdminButton
-          type="button"
-          disabled={loading || page === 1}
-          onClick={() => {
-            setPage((v) => v - 1);
-            setLoading(true);
-          }}
-        >
-          Anterior
-        </AdminButton>
-        <span>Página {page}</span>
-        <AdminButton
-          type="button"
-          disabled={loading || page * 24 >= result.total}
-          onClick={() => {
-            setPage((v) => v + 1);
-            setLoading(true);
-          }}
-        >
-          Siguiente
-        </AdminButton>
-      </nav>
+      <AdminPagination
+        label="Paginación de complementos"
+        status={`Página ${page}`}
+        prevDisabled={loading || page === 1}
+        nextDisabled={loading || page * 24 >= result.total}
+        onPrev={() => {
+          setPage((v) => v - 1);
+          setLoading(true);
+        }}
+        onNext={() => {
+          setPage((v) => v + 1);
+          setLoading(true);
+        }}
+      />
     </div>
   );
 }

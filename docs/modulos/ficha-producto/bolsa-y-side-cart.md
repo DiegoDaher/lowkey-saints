@@ -43,9 +43,32 @@ Bolsa de compra que vive en el navegador, con un panel lateral que se abre al ag
 Componentes compartidos por el drawer y `/bolsa` (`src/modules/orders/ui/components/`):
 
 - `CartItemRow.tsx`: miniatura, stepper −/+, quitar y total de línea.
+  - Hay una sola forma de quitar: el botón de ícono `Trash2` (44×44, mismo estilo `store-icon` que el stepper, rojo al pasar el cursor).
+  - El «−» se deshabilita en 1 pieza en lugar de quitar la línea.
+  - El total de línea se anuncia con un `sr-only`, no con `aria-label` en un `<p>`.
 - `HoldNotice.tsx`: minutos restantes (se refresca cada 15 s). Al vencer: «Tu selección ya no está apartada…».
 
 Los componentes compartidos de la tienda que no pertenecen a un módulo viven en `src/shared/ui`.
+
+## Vista rápida
+
+`src/components/catalog/QuickViewModal.tsx` también agrega a la bolsa.
+
+- Como la tarjeta no trae ids de variante ni stock por talla y color, al abrir pide `GET /v1/products/:slug`.
+- Las tallas sin stock para el color elegido se deshabilitan y se tachan, con «(agotada)» en `sr-only`.
+- El botón muestra el estado: «Cargando tallas…», «Elige una talla», la etiqueta de `checkStock` o «Agregar a la bolsa».
+- Al agregar, cierra la vista rápida y luego llama a `cart.add`, que abre el drawer.
+- La línea se construye con `cartLineFor` (`src/modules/orders/domain/cart.ts`), igual que en la ficha.
+- Bloquea el scroll en `html`, como el drawer.
+
+## Página `/bolsa`
+
+`src/app/(store)/bolsa/page.tsx`, con el mismo encabezado que las páginas de ayuda (eyebrow y h1 en mayúsculas):
+
+- **Con artículos**: dos columnas desde `lg`. A la izquierda, el aviso de retención, las líneas y «← Seguir comprando». A la derecha, la tarjeta **Resumen** (fija con `sticky`) con subtotal y número de piezas, entrega «Se coordina por WhatsApp», total estimado y el formulario.
+- **Formulario**: etiquetas «Nombre» y «Teléfono» (las pruebas las buscan con `exact`), inputs en pastilla de 16 px en móvil (evita el zoom de iOS), `autocomplete="name"` y `autocomplete="tel"`. El `role="alert"` solo aparece cuando hay error.
+- **Vacía**: ícono `HoodieThinIcon`, «Tu bolsa está vacía.» y «Ver colección» → `/#catalogo`.
+- **Recibo**: número y estado del pedido, total confirmado, fecha límite de la reserva y «Continuar en WhatsApp».
 
 ## Relación con el pedido
 
@@ -54,4 +77,5 @@ La bolsa no reserva stock. Al enviar el formulario de `/bolsa`, la API vuelve a 
 ## Pruebas
 
 - `tests/cart.test.ts`: `toCents`, subtotales exactos, unión y recorte de líneas, retención de 60 min, lectura segura y migración de `lowkey-cart`.
+- `tests/storefront.browser.spec.ts` → «quick view adds the selected size to the bag».
 - `tests/pdp-variants.browser.spec.ts`: el drawer se abre al agregar, edita cantidades en centavos y persiste al recargar; la retención vencida avisa sin vaciar la bolsa.

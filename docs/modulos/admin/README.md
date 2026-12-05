@@ -67,10 +67,11 @@ Next.js no se conecta a PostgreSQL: las páginas y Server Actions llaman a la Ed
 | ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | ADM-01 | Autenticación administrativa                      | [Autenticación y acceso](./autenticacion-y-acceso.md)                                      | Implementado                                                                   |
 | ADM-02 | RBAC (ADMIN/OPERATOR), RLS, usuarios              | [Autenticación y acceso](./autenticacion-y-acceso.md) · [Usuarios](./usuarios-y-perfil.md) | Implementado                                                                   |
-| ADM-03 | Catálogo y matriz de inventario                   | [Catálogo e inventario](./catalogo-e-inventario.md)                                        | Implementado                                                                   |
+| ADM-03 | Catálogo y matriz de inventario                   | [Catálogo e inventario](./catalogo-e-inventario.md)                                        | Implementado; bloques por color con foto base (`ProductImage.color`)           |
 | ADM-04 | Carga múltiple de archivos                        | [Multimedia](./multimedia.md)                                                              | Implementado; limpieza desactivada por defecto (`MEDIA_CLEANUP_ENABLED=false`) |
 | ADM-05 | Contabilidad financiera y márgenes                | [Finanzas y márgenes](./finanzas.md)                                                       | Implementado                                                                   |
 | —      | Dashboard, editores en modal, pantallas de acceso | [Interfaz del panel](./interfaz-del-panel.md)                                              | Implementado                                                                   |
+| —      | Validación de campos al escribir                  | [Interfaz del panel](./interfaz-del-panel.md#campos-de-formulario)                         | Implementado; límites en `fieldLimits`                                         |
 
 Fuera de alcance por ahora: registro público, MFA, `OrderFinancials` (se difiere hasta definir finanzas por pedido), ventas históricas, impuestos y utilidad neta.
 

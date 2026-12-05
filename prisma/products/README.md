@@ -32,7 +32,7 @@ La simulación de tallas y existencias está autorizada por el usuario y debe su
 
 Se conservan los PNG originales. `prepared/` contiene las 13 versiones WebP en marco 4:5. Las imágenes se almacenan en el bucket Supabase `product-images`; PostgreSQL guarda la ruta, texto alternativo y posición en `ProductImage`, no los binarios.
 
-La galería es compartida por modelo: el esquema actual no relaciona `ProductImage` con una variante de color. Cada texto alternativo identifica el color correspondiente.
+La galería es compartida por modelo. Desde `202612040001_product_image_color`, cada `ProductImage` guarda el `color` del manifiesto cuando coincide con una variante del producto (`scripts/import-product-batch.mjs`); si no coincide, queda como foto general. El texto alternativo sigue nombrando el color.
 
 No se encontraron playeras en esta carpeta. La playera Essentials existente ya pertenece a `tops`; se conserva sin duplicarla ni cambiar su inventario.
 

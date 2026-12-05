@@ -16,11 +16,18 @@ export function catalogProduct(p: CatalogCardProduct): Product {
       gallery: p.images.map((i) => i.url),
     },
     sizes: [...new Set(p.variants.map((v) => v.size))],
-    colors: [
-      ...new Map(
-        p.variants.map((v) => [v.color, { name: v.color, hex: v.colorHex }])
-      ).values(),
-    ],
+    colors: productColors(p.variants),
     badge: p.variants.every((v) => v.stock === 0) ? "Agotado" : undefined,
   };
+}
+
+/** Distinct variant colors, in first-seen order. */
+export function productColors(
+  variants: readonly { color: string; colorHex: string }[]
+): { name: string; hex: string }[] {
+  return [
+    ...new Map(
+      variants.map((v) => [v.color, { name: v.color, hex: v.colorHex }])
+    ).values(),
+  ];
 }

@@ -92,7 +92,8 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-gold);
+  /* gold-dark: gold alone is ~2.2:1 on white, below the 3:1 non-text minimum. */
+  outline: 2px solid var(--color-gold-dark);
   outline-offset: 4px;
 }
 
@@ -279,6 +280,156 @@ body {
   .saints-loader__figure--1 {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Branded route loading: logo with a gold sheen and an indeterminate bar. */
+.brand-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  /* Short delay so fast navigations never flash the screen. */
+  animation: brand-loader-in 400ms var(--store-ease) 150ms both;
+}
+.brand-loader--screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background-color: var(--store-surface);
+}
+.brand-loader--section {
+  min-height: 60vh;
+  padding: 3rem 1rem;
+}
+.brand-loader__mark {
+  position: relative;
+  width: clamp(180px, 40vw, 300px);
+  aspect-ratio: 640 / 384;
+  animation:
+    brand-loader-reveal 700ms var(--store-ease) 150ms both,
+    brand-loader-breathe 2.4s ease-in-out 850ms infinite alternate;
+}
+.brand-loader--section .brand-loader__mark {
+  width: 160px;
+}
+.brand-loader__logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.brand-loader__shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+      110deg,
+      transparent 35%,
+      color-mix(in srgb, var(--color-gold-soft) 85%, transparent) 48%,
+      color-mix(in srgb, #ffffff 90%, transparent) 50%,
+      color-mix(in srgb, var(--color-gold-soft) 85%, transparent) 52%,
+      transparent 65%
+    )
+    no-repeat;
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  -webkit-mask: url("/brand/lowkey-saints-logo.webp") center / contain no-repeat;
+  mask: url("/brand/lowkey-saints-logo.webp") center / contain no-repeat;
+  opacity: 0.55;
+  animation: brand-loader-shine 2.2s ease-in-out 900ms infinite;
+}
+.brand-loader__bar {
+  position: relative;
+  display: block;
+  width: 120px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--color-line);
+}
+.brand-loader--section .brand-loader__bar {
+  width: 88px;
+}
+.brand-loader__bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-gold),
+    transparent
+  );
+  animation: brand-loader-bar 1.6s ease-in-out infinite;
+}
+@keyframes brand-loader-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes brand-loader-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+@keyframes brand-loader-breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.02);
+  }
+}
+@keyframes brand-loader-shine {
+  0% {
+    background-position: 120% 0;
+  }
+  60%,
+  100% {
+    background-position: -20% 0;
+  }
+}
+@keyframes brand-loader-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader,
+  .brand-loader__mark,
+  .brand-loader__shine,
+  .brand-loader__bar::after {
+    animation: none !important;
+  }
+  .brand-loader,
+  .brand-loader__mark {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .brand-loader__shine {
+    display: none;
+  }
+  .brand-loader__bar::after {
+    left: 30%;
+    opacity: 0.5;
   }
 }
 

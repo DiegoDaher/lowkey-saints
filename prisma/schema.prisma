@@ -8,6 +8,7 @@ generator client {
   runtime             = "deno"
   moduleFormat        = "esm"
   importFileExtension = "ts"
+  previewFeatures     = ["relationJoins"]
 }
 
 enum Role {
@@ -99,10 +100,13 @@ model ProductImage {
   path      String
   asset     ProductMediaAsset @relation(fields: [path], references: [path], onDelete: Restrict)
   alt       String
+  /// Variant color this photo shows; null = general photo for every color.
+  color     String?
   position  Int
 
   @@unique([productId, position])
   @@index([path])
+  @@index([productId, color])
 }
 
 enum ProductMediaState {

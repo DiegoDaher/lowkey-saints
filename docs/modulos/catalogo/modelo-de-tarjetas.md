@@ -26,7 +26,19 @@ Quedan fuera los materiales, especificaciones, medidas, SKU, versiones y datos f
   - `price`: `Number(salePrice)`; moneda fija `MXN`.
   - `images.primary`: la primera imagen o `/images/hero-editorial.svg` (ver [Landing y diseño](./landing-y-diseno.md#recursos)); `alternate`: la segunda.
   - `sizes` y `colors`: valores únicos de las variantes.
-  - `badge`: «Agotado» si todas las variantes tienen stock 0.
+  - `badge`: «Agotado» si todas las variantes tienen stock 0. En la práctica `GET /v1/products` ya no devuelve productos agotados (ver [Filtros y búsqueda](./filtros-y-busqueda.md#lógica-getcatalogfilteredusecasets)), así que esta insignia solo aparece con datos de prueba o si el stock cambia entre la consulta y el render.
+
+## Presentación (`ProductCard`)
+
+`src/components/catalog/ProductCard.tsx` se usa en la grilla del catálogo y, con `variant="compact"`, en «Completa el look» de la ficha. En `compact` no hay vista rápida ni muestras de color; antes ese markup estaba duplicado en `ProductDetail.tsx`.
+
+- **Insignias** (`.store-badge` en `store-interactions.css`): todas comparten forma, tamaño y mayúsculas.
+  - `Nuevo` / `Drop` usan fondo claro con borde.
+  - Las ofertas muestran el descuento real (`-NN%`, calculado con `compareAtPrice`) en color `sale`; para lectores de pantalla dice «Descuento de -NN%».
+  - `Agotado` va en tinta sobre papel, con la imagen en gris y atenuada, sin botón de vista rápida.
+- **Precio**: `tabular-nums`. El precio anterior lleva «Antes» oculto visualmente.
+- **Colores**: lista con `role="list"` y el nombre de cada color en `sr-only`. No se usa `aria-label` en los `<li>`.
+- **Vista rápida** (`QuickViewModal.tsx`): ver [Bolsa y side-cart](../ficha-producto/bolsa-y-side-cart.md#vista-rápida).
 
 ## Índices (`prisma/schema.prisma`)
 
