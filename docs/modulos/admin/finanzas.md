@@ -24,6 +24,8 @@ Se conservan `Product.salePrice` y `ProductCost.costPrice`, decimales (10,2). El
 
 KPIs: total, promedio y número de elegibles, margen bajo, pérdida y sin costo. Incluyen todos los productos del filtro, no solamente la página. La lectura usa una transacción RepeatableRead y selecciona solo campos financieros necesarios. La implementación agrega en memoria los productos filtrados; para catálogos de gran volumen deberá sustituirse por agregación SQL manteniendo el contrato.
 
+Captura: precio y costo usan `NumericInput` (solo números, hasta 8 enteros y 2 decimales, sin signo). El umbral acepta hasta 2 decimales y bloquea cualquier valor mayor que 100 al escribir.
+
 Filtros por nombre, categoría y estado; activos por defecto. Páginas de 50, orden estable nombre/id. Se pueden editar archivados al seleccionarlos. Importes en MXN. No incluye ventas históricas, ponderación por stock, impuestos, comisiones ni utilidad neta.
 
 ## Contratos

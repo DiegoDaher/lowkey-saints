@@ -20,6 +20,23 @@ Requiere `catalog:write` (solo ADMIN).
 - _Completa el look_: hasta tres complementos, con portada y nombre, búsqueda diferida y paginación. Los candidatos se consultan al abrir esa pestaña.
 - Las fotografías siguen el flujo de [Multimedia](./multimedia.md). Guardar y cerrar están bloqueados mientras hay subidas en curso.
 
+### Límites de captura
+
+| Campo                             | Regla al escribir                                                        |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| Nombre                            | Máximo 80 caracteres, con contador                                       |
+| Dirección del producto (slug)     | Máximo 80; se normaliza a minúsculas, sin acentos, espacios → guiones    |
+| Precio de venta                   | Solo números, hasta 8 enteros y 2 decimales                              |
+| Medidas por talla y estatura (cm) | Solo números, hasta 3 enteros y 2 decimales; 0 se rechaza al guardar     |
+| Talla / talla del modelo          | Máximo 30 caracteres                                                     |
+| Descripción, materiales, especif. | 10 000 / 2 000 / 5 000 caracteres, con contador                          |
+| Texto alternativo de foto         | Máximo 200 caracteres                                                    |
+| Color de variante                 | Máximo 60 caracteres, con contador                                       |
+| SKU                               | Máximo 80; solo mayúsculas, números y guiones (se convierte al escribir) |
+| Existencias                       | Solo enteros de 0 a 100 000                                              |
+
+Las mismas reglas valida el servidor (`productInput`, `variantInput`). Las medidas en cm coinciden con las columnas `Decimal(5,2)` y su `CHECK > 0`.
+
 ### Editor de variantes (modal)
 
 - Modal propio, con protección de cambios al cerrarlo o cambiar de variante.
@@ -69,6 +86,7 @@ Prefijo: `/functions/v1/api/v1`. Las Server Actions de `src/modules/inventory/ap
 | Foto base por color     | `src/modules/inventory/domain/color-photo.ts`                                                                                                                                        |
 | Server Actions          | `src/modules/inventory/application/actions.ts`                                                                                                                                       |
 | Borrador de stock       | `src/modules/inventory/domain/stock-draft.ts`                                                                                                                                        |
+| Campos y filtros        | `src/components/admin/fields/NumericInput.tsx`, `CharCounter.tsx`, `src/lib/input-filters.ts`, `fieldLimits` en `contracts.ts`                                                       |
 | Lógica de negocio (API) | `supabase/functions/_shared/service.ts`, `contracts.ts`                                                                                                                              |
 
 ## Despliegue
@@ -77,4 +95,4 @@ La foto por color requiere la migración `202612040001_product_image_color` (col
 
 ## Pruebas
 
-`tests/inventory.test.ts`, `tests/color-photo.test.ts`, `tests/inventory.browser.spec.ts`, `tests/admin-modals.browser.spec.ts` y los escenarios ADM-03 de `tests/integration.ts`, además de las regresiones de autenticación y pedidos.
+`tests/inventory.test.ts`, `tests/color-photo.test.ts`, `tests/input-filters.test.ts`, `tests/inventory.browser.spec.ts`, `tests/admin-modals.browser.spec.ts` y los escenarios ADM-03 de `tests/integration.ts`, además de las regresiones de autenticación y pedidos.

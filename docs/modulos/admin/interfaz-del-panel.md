@@ -51,6 +51,17 @@ Miniaturas y colores: las fotos del panel usan `next/image` con `unoptimized` y 
 
 La carga diferida de los editores tiene un fallback local para no suspender ni recargar el catálogo completo.
 
+## Campos de formulario
+
+Los formularios de alta y edición impiden escribir valores inválidos; la validación al guardar (Zod) sigue siendo la red final y usa los mismos límites.
+
+- **Límites:** `fieldLimits` en `supabase/functions/_shared/contracts.ts` es la fuente única. El JSX nunca escribe números a mano; cliente, Server Actions y Edge Functions comparten esas cifras.
+- **Números:** usar `NumericInput` (`src/components/admin/fields/NumericInput.tsx`), nunca `type="number"`, que deja escribir `e`, `+`, `-` y varios puntos. Es `type="text"` con `inputMode` decimal o numérico (teclado numérico en móvil), acepta parciales como `12.` y bloquea la tecla si el resultado excede los enteros, los decimales o el `max`. La coma se convierte en punto.
+- **Texto:** `maxLength` desde `fieldLimits` y `CharCounter` (`fields/CharCounter.tsx`), que aparece al llegar al 80 % («72/80 caracteres») y se pone en rojo al tope. Va dentro del `<label>` con `aria-hidden` para no ensuciar el nombre accesible y se enlaza con `aria-describedby`.
+- **Formatos:** `filterSlug` (minúsculas, sin acentos, espacios → guiones) y `filterSku` (mayúsculas, números y guiones) en `src/lib/input-filters.ts`. Filtran en `onChange`, así que cubren teclado y pegado.
+- Mensajes de validación en español. En las medidas el error indica la fila y la columna («Talla 1 · cintura: Debe ser mayor que 0»).
+- En pruebas, ubicar campos con contador por rol (`getByRole("textbox", { name })`): `getByLabel` también cuenta el texto oculto del label.
+
 ## Íconos y acciones
 
 Los íconos son de `lucide-react`, siempre con `aria-hidden` y `strokeWidth` 1.75. Medidas: 16 px dentro de botones con texto, 18 px en botones solo ícono y 20–22 px para cerrar o navegar.
