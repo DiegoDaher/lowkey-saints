@@ -47,6 +47,7 @@ const ProductEditor = dynamic(() => import("./ProductEditor"), {
   loading: EditorLoading,
 });
 import InventoryMatrix from "./InventoryMatrix";
+import InventoryEditing from "./InventoryEditing";
 import {
   defaultListFilters,
   listQuery,
@@ -76,6 +77,11 @@ export default function CatalogWorkspace({
   const [filters, setFilters] = useState(defaultListFilters);
   const [draft, setDraft] = useState<StockDraft>({});
   const [editing, setEditing] = useState<string | null | undefined>();
+  /** Inventory cell with focus: shown as "Editando" in the sticky bar. */
+  const [focused, setFocused] = useState<{
+    productId: string;
+    variantId: string;
+  } | null>(null);
   const [variants, setVariants] = useState<string | null>(null);
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
   const restoreEditorFocus = useRef(false);
@@ -245,6 +251,7 @@ export default function CatalogWorkspace({
         return false;
       }
       setDraft({});
+      setFocused(null);
       setConflict(false);
       setMessage("Existencias guardadas");
       await refresh();
@@ -381,6 +388,7 @@ export default function CatalogWorkspace({
             });
             if (ok) {
               setDraft({});
+              setFocused(null);
               setConflict(false);
               setError("");
               void refresh();
@@ -591,9 +599,12 @@ export default function CatalogWorkspace({
           ) : (
             <>
               <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-[10px] border bg-white p-4 shadow-sm">
-                <span className="mr-auto tabular-nums">
-                  {count} / 100 celdas modificadas
-                </span>
+                <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+                  <InventoryEditing items={listing.items} focused={focused} />
+                  <span className="tabular-nums">
+                    {count} / 100 celdas modificadas
+                  </span>
+                </div>
                 <AdminButton
                   icon={Undo2}
                   disabled={!count || busy || loading}
@@ -606,6 +617,7 @@ export default function CatalogWorkspace({
                     });
                     if (!ok) return;
                     setDraft({});
+                    setFocused(null);
                     setError("");
                   }}
                 >
@@ -632,6 +644,9 @@ export default function CatalogWorkspace({
                   product={p}
                   draft={draft}
                   disabled={busy || loading || loadFailed || conflict}
+                  onFocusVariant={(product, variant) =>
+                    setFocused({ productId: product.id, variantId: variant.id })
+                  }
                   onChange={(v, value) => {
                     setMessage("");
                     setDraft((old) => {
@@ -716,6 +731,7 @@ export default function CatalogWorkspace({
             disabled={busy || loading}
             onClick={() => {
               setDraft({});
+              setFocused(null);
               setConflict(false);
               setError("");
               const next = pending;

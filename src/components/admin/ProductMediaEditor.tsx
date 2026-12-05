@@ -8,8 +8,18 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { prepareProductImage } from "@/lib/prepare-product-image";
 
-export type ProductPhoto = { path: string; url: string; alt: string };
-type Uploaded = ProductPhoto & { id: string; expiresAt: string };
+export type ProductPhoto = {
+  path: string;
+  url: string;
+  alt: string;
+  /** Variant color shown in the photo; null = general photo. */
+  color: string | null;
+};
+export type PhotoColor = { name: string; hex: string };
+type Uploaded = Pick<ProductPhoto, "path" | "url"> & {
+  id: string;
+  expiresAt: string;
+};
 type Item = {
   key: string;
   photo?: ProductPhoto;
@@ -38,6 +48,7 @@ const tones: Record<Item["status"], AdminBadgeTone> = {
 export default function ProductMediaEditor({
   initialImages,
   name,
+  colors = [],
   call,
   disabled,
   onChange,
@@ -45,6 +56,8 @@ export default function ProductMediaEditor({
 }: {
   initialImages: ProductPhoto[];
   name: string;
+  /** Colors of the product variants, offered as photo color. */
+  colors?: PhotoColor[];
   call: Call;
   disabled: boolean;
   onChange: (images: ProductPhoto[]) => void;
@@ -124,6 +137,7 @@ export default function ProductMediaEditor({
             path: uploaded.path,
             url: uploaded.url,
             alt: (name || item.file!.name).slice(0, 200),
+            color: null,
           },
           file: undefined,
         });
@@ -282,6 +296,17 @@ export default function ProductMediaEditor({
                 }
               />
             )}
+            {item.photo && (
+              <PhotoColorField
+                index={i}
+                photo={item.photo}
+                colors={colors}
+                disabled={blocked}
+                onChange={(color) =>
+                  patch(item.key, { photo: { ...item.photo!, color } })
+                }
+              />
+            )}
             {item.status === "error" && (
               <AdminButton
                 type="button"
@@ -322,5 +347,58 @@ export default function ProductMediaEditor({
         ))}
       </div>
     </section>
+  );
+}
+
+function PhotoColorField({
+  index,
+  photo,
+  colors,
+  disabled,
+  onChange,
+}: {
+  index: number;
+  photo: ProductPhoto;
+  colors: PhotoColor[];
+  disabled: boolean;
+  onChange: (color: string | null) => void;
+}) {
+  // A color removed from the variants stays visible until the user changes it.
+  const options =
+    photo.color && !colors.some((c) => c.name === photo.color)
+      ? [...colors, { name: photo.color, hex: "" }]
+      : colors;
+  const hex = options.find((c) => c.name === photo.color)?.hex;
+  return (
+    <div className="grid gap-1">
+      <span className="flex items-center gap-1.5">
+        {hex && (
+          <span
+            aria-hidden="true"
+            className="size-4 shrink-0 rounded-full border border-black/10"
+            style={{ backgroundColor: hex }}
+          />
+        )}
+        <select
+          aria-label={`Color de la foto ${index + 1}`}
+          className="min-w-0 flex-1"
+          disabled={disabled || !options.length}
+          value={photo.color ?? ""}
+          onChange={(e) => onChange(e.target.value || null)}
+        >
+          <option value="">General (todos los colores)</option>
+          {options.map((c) => (
+            <option key={c.name} value={c.name}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </span>
+      {!colors.length && (
+        <small className="text-[var(--admin-muted)]">
+          Añade variantes para asignar colores.
+        </small>
+      )}
+    </div>
   );
 }

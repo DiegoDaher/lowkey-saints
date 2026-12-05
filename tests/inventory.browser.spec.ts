@@ -167,3 +167,35 @@ test("operator cannot open product administration and mobile matrices remain usa
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Prenda 2: M / Negro")).toBeFocused();
 });
+
+test("color blocks show the base photo and the cell being edited", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/140210/inventario");
+  const withPhoto = page.getByRole("group", {
+    name: "Existencias de Prenda 2, color Negro",
+  });
+  await expect(
+    withPhoto.getByRole("img", { name: "Prenda 2 color Negro, vista frontal" })
+  ).toBeVisible();
+  await expect(withPhoto.getByText("Foto general")).toHaveCount(0);
+  const noPhoto = page.getByRole("group", {
+    name: "Existencias de Prenda 1, color Negro",
+  });
+  await expect(noPhoto.getByText("Sin foto", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Prenda 2: M / Negro").focus();
+  await expect(page.getByText("Editando:")).toContainText(
+    "Prenda 2 · Negro / M"
+  );
+  await page.getByLabel("Prenda 2: M / Negro").fill("4");
+  await expect(withPhoto.getByText("1 modificada")).toBeVisible();
+  await page.getByRole("button", { name: "Descartar", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Descartar", exact: true })
+    .click();
+  await expect(page.getByText("Editando:")).toHaveCount(0);
+  await expect(page.getByLabel("Prenda 2: M / Negro")).toHaveValue("3");
+});

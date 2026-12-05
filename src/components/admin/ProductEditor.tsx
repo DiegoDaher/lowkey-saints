@@ -8,6 +8,7 @@ import ProductDetailsSection from "./ProductDetailsSection";
 import ProductLookSection from "./ProductLookSection";
 import Spinner from "@/components/ui/Spinner";
 import { ApiError } from "@/lib/api";
+import { productColors } from "@/lib/catalog-product";
 import {
   productInput,
   type CatalogProduct,
@@ -401,12 +402,17 @@ export default function ProductEditor({
                     key={(record?.id ?? "new") + ":" + (record?.version ?? 0)}
                     initialImages={photos}
                     name={draft.name}
+                    colors={productColors(record?.variants ?? [])}
                     call={call}
                     disabled={busy}
                     onChange={(next) => {
                       setPhotos(next);
                       update({
-                        images: next.map(({ path, alt }) => ({ path, alt })),
+                        images: next.map(({ path, alt, color }) => ({
+                          path,
+                          alt,
+                          color,
+                        })),
                       });
                     }}
                     onState={(active, pending) => {
