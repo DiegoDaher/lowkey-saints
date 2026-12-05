@@ -10,9 +10,13 @@ import Spinner from "@/components/ui/Spinner";
 import { ApiError } from "@/lib/api";
 import { productColors } from "@/lib/catalog-product";
 import {
+  fieldLimits,
   productInput,
   type CatalogProduct,
 } from "../../../supabase/functions/_shared/contracts";
+import { filterSlug } from "@/lib/input-filters";
+import NumericInput from "./fields/NumericInput";
+import CharCounter from "./fields/CharCounter";
 import {
   productDraft,
   productSections,
@@ -20,6 +24,19 @@ import {
   type ProductDraft,
 } from "./product-draft";
 type Call = <T>(path: string, options?: RequestInit) => Promise<T>;
+const measurementLabels: Record<string, string> = {
+  size: "talla",
+  chestCm: "pecho",
+  waistCm: "cintura",
+  hipCm: "cadera",
+};
+/** En las medidas indica la fila y la columna, no solo el error. */
+function issueMessage(path: PropertyKey[], message: string) {
+  const [field, row, column] = path;
+  if (field !== "measurements" || typeof row !== "number") return message;
+  const label = measurementLabels[String(column)];
+  return `Talla ${row + 1}${label ? ` · ${label}` : ""}: ${message}`;
+}
 export default function ProductEditor({
   product,
   categories,
@@ -113,11 +130,14 @@ export default function ProductEditor({
       </small>
     ) : null;
   }
-  function fieldProps(key: string) {
+  function fieldProps(key: string, hint?: string) {
+    const described = [errors[key] ? id + key + "error" : "", hint ?? ""]
+      .filter(Boolean)
+      .join(" ");
     return {
       id: id + key,
       "aria-invalid": !!errors[key],
-      "aria-describedby": errors[key] ? id + key + "error" : undefined,
+      "aria-describedby": described || undefined,
     };
   }
   async function save(close: boolean) {
@@ -128,7 +148,7 @@ export default function ProductEditor({
       const next: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
         const field = String(issue.path[0]);
-        next[field] ??= issue.message;
+        next[field] ??= issueMessage(issue.path, issue.message);
       }
       const first = Object.keys(next)[0];
       focusField.current = first;
@@ -320,37 +340,58 @@ export default function ProductEditor({
                 <label>
                   Nombre
                   <input
-                    {...fieldProps("name")}
+                    {...fieldProps("name", id + "namecount")}
                     name="name"
                     required
+                    maxLength={fieldLimits.name}
                     value={draft.name}
                     onChange={(e) => update({ name: e.target.value })}
+                  />
+                  <CharCounter
+                    id={id + "namecount"}
+                    length={draft.name.length}
+                    max={fieldLimits.name}
                   />
                   {fieldError("name")}
                 </label>
                 <label>
                   Dirección del producto
                   <input
-                    {...fieldProps("slug")}
+                    {...fieldProps("slug", id + "slugcount")}
                     name="slug"
                     required
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={fieldLimits.slug}
                     value={draft.slug}
                     placeholder="camiseta-esencial"
-                    onChange={(e) => update({ slug: e.target.value })}
+                    onChange={(e) =>
+                      update({
+                        slug: filterSlug(e.target.value).slice(
+                          0,
+                          fieldLimits.slug
+                        ),
+                      })
+                    }
+                  />
+                  <CharCounter
+                    id={id + "slugcount"}
+                    length={draft.slug.length}
+                    max={fieldLimits.slug}
                   />
                   {fieldError("slug")}
                 </label>
                 <label>
                   Precio de venta MXN
-                  <input
+                  <NumericInput
                     {...fieldProps("salePrice")}
                     name="salePrice"
-                    type="number"
-                    min="0"
-                    step="0.01"
                     required
+                    intDigits={fieldLimits.moneyIntDigits}
+                    decimals={2}
+                    placeholder="0.00"
                     value={draft.salePrice}
-                    onChange={(e) => update({ salePrice: e.target.value })}
+                    onValueChange={(salePrice) => update({ salePrice })}
                   />
                   {fieldError("salePrice")}
                 </label>

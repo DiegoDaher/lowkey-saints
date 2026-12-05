@@ -199,3 +199,17 @@ test("color blocks show the base photo and the cell being edited", async ({
   await expect(page.getByText("Editando:")).toHaveCount(0);
   await expect(page.getByLabel("Prenda 2: M / Negro")).toHaveValue("3");
 });
+
+test("stock cells only accept whole numbers up to the limit", async ({
+  page,
+}) => {
+  await login(page, "operator");
+  await page.getByRole("link", { name: "Inventario", exact: true }).click();
+  const cell = page.getByLabel("Prenda 1: M / Negro");
+  await cell.fill("");
+  await cell.pressSequentially("1e-2.5x");
+  await expect(cell).toHaveValue("125");
+  await cell.fill("");
+  await cell.pressSequentially("1000009");
+  await expect(cell).toHaveValue("100000");
+});

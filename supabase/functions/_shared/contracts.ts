@@ -11,7 +11,32 @@ export const id = z.string().uuid();
 export const money = z
   .string()
   .regex(/^\d{1,8}(\.\d{1,2})?$/, "Importe inválido");
-const text = z.string().trim().min(1).max(200);
+const text = z.string().trim().min(1, "Campo obligatorio").max(200);
+/** Límites compartidos por los formularios del admin y los esquemas. */
+export const fieldLimits = {
+  name: 80,
+  slug: 80,
+  size: 30,
+  color: 60,
+  sku: 80,
+  alt: 200,
+  modelSize: 30,
+  description: 10000,
+  materials: 2000,
+  specifications: 5000,
+  stockMax: 100000,
+  moneyIntDigits: 8,
+  cmIntDigits: 3,
+  thresholdMax: 100,
+} as const;
+const maxChars = (n: number) => `Máximo ${n} caracteres`;
+const limitedText = (n: number) => text.max(n, maxChars(n));
+/** Centímetros: Decimal(5,2) en la base, siempre mayor que cero. */
+export const centimeters = z
+  .string()
+  .regex(/^\d{1,3}(\.\d{1,2})?$/, "Usa hasta 3 enteros y 2 decimales")
+  .refine((v) => Number(v) > 0, "Debe ser mayor que 0");
+export const skuPattern = /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 const filterText = z
   .string()
   .trim()
@@ -136,51 +161,72 @@ export const stockInput = z
   })
   .strict();
 const measurement = z.object({
-  size: text.max(30),
-  chestCm: money.nullable(),
-  waistCm: money.nullable(),
-  hipCm: money.nullable(),
+  size: limitedText(fieldLimits.size),
+  chestCm: centimeters.nullable(),
+  waistCm: centimeters.nullable(),
+  hipCm: centimeters.nullable(),
 });
 export const productInput = z
   .object({
-    name: text,
+    name: limitedText(fieldLimits.name),
     slug: z
       .string()
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-      .max(150),
-    description: z.string().max(10000),
-    materials: z.string().max(2000),
-    specifications: z.string().max(5000),
+      .min(1, "Campo obligatorio")
+      .max(fieldLimits.slug, maxChars(fieldLimits.slug))
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        "Solo minúsculas, números y guiones"
+      ),
+    description: z
+      .string()
+      .max(fieldLimits.description, maxChars(fieldLimits.description)),
+    materials: z
+      .string()
+      .max(fieldLimits.materials, maxChars(fieldLimits.materials)),
+    specifications: z
+      .string()
+      .max(fieldLimits.specifications, maxChars(fieldLimits.specifications)),
     salePrice: money,
     isArchived: z.boolean().default(false),
     version: z.number().int().nonnegative().optional(),
-    modelHeightCm: money.nullable(),
-    modelSize: z.string().max(30).nullable(),
-    categoryIds: z.array(id).min(1).max(20),
+    modelHeightCm: centimeters.nullable(),
+    modelSize: z
+      .string()
+      .trim()
+      .max(fieldLimits.modelSize, maxChars(fieldLimits.modelSize))
+      .nullable()
+      .transform((v) => v || null),
+    categoryIds: z
+      .array(id)
+      .min(1, "Elige al menos una categoría")
+      .max(20, "Máximo 20 categorías"),
     images: z
       .array(
         z.object({
           path: z.string().regex(/^[a-f0-9-]+\.(jpg|png|webp)$/),
-          alt: z.string().max(200),
+          alt: z.string().max(fieldLimits.alt, maxChars(fieldLimits.alt)),
           color: z.string().trim().max(60).nullable().default(null),
         })
       )
-      .max(12)
+      .max(12, "Máximo 12 fotografías")
       .refine(
         (images) => new Set(images.map((im) => im.path)).size === images.length,
         "Imagen repetida"
       ),
-    measurements: z.array(measurement).max(30),
-    complementaryIds: z.array(id).max(3),
+    measurements: z.array(measurement).max(30, "Máximo 30 tallas"),
+    complementaryIds: z.array(id).max(3, "Máximo 3 prendas"),
   })
   .strict();
 export const variantInput = z
   .object({
     productId: id,
-    size: text.max(30),
-    color: text.max(60),
-    colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    sku: text.max(80),
+    size: limitedText(fieldLimits.size),
+    color: limitedText(fieldLimits.color),
+    colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Color inválido"),
+    sku: limitedText(fieldLimits.sku).regex(
+      skuPattern,
+      "Solo mayúsculas, números y guiones"
+    ),
   })
   .strict();
 export const statusInput = z

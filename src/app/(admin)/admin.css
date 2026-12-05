@@ -334,6 +334,20 @@
   padding: 1rem;
   border-radius: 8px;
 }
+.admin-char-counter {
+  display: block;
+  margin-top: 0.3rem;
+  color: #72786d;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.admin-char-counter:empty {
+  display: none;
+}
+.admin-char-counter[data-full] {
+  color: #992d23;
+}
 .admin-form p[role="status"]:not(:empty) {
   background: #edf4e9;
   border: 1px solid #cddcc4;

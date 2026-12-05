@@ -278,3 +278,44 @@ test("variant switching and closure protect unsaved edits", async ({
   await expect(modal).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
+
+test("product and variant fields reject invalid input while typing", async ({
+  page,
+}) => {
+  await catalog(page);
+  await page
+    .getByRole("button", { name: "Nuevo producto", exact: true })
+    .click();
+  const modal = page.getByRole("dialog");
+  // getByRole: el contador está oculto del nombre accesible del campo.
+  const name = modal.getByRole("textbox", { name: "Nombre", exact: true });
+  await name.fill("x".repeat(70));
+  await expect(modal.getByText("70/80 caracteres")).toBeVisible();
+  await name.pressSequentially("y".repeat(20));
+  await expect(name).toHaveValue("x".repeat(70) + "y".repeat(10));
+  await expect(modal.getByText("80/80 caracteres")).toBeVisible();
+  const slug = modal.getByLabel("Dirección del producto");
+  await slug.pressSequentially("Camisa Café!");
+  await expect(slug).toHaveValue("camisa-cafe");
+  const price = modal.getByLabel("Precio de venta MXN");
+  await price.pressSequentially("1e2a-5.999");
+  await expect(price).toHaveValue("125.99");
+  await modal
+    .getByRole("tab", { name: "Detalles y medidas", exact: true })
+    .click();
+  const height = modal.getByLabel("Estatura del modelo (cm)");
+  await height.pressSequentially("1755.5");
+  await expect(height).toHaveValue("175.5");
+  await page.keyboard.press("Escape");
+});
+
+test("variant SKU is normalized while typing", async ({ page }) => {
+  await catalog(page);
+  await page
+    .getByRole("button", { name: "Variantes de Prenda 1", exact: true })
+    .click();
+  const modal = page.getByRole("dialog");
+  const sku = modal.getByLabel("SKU", { exact: true });
+  await sku.pressSequentially("lks cam/01");
+  await expect(sku).toHaveValue("LKS-CAM01");
+});

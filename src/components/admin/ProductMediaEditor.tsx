@@ -7,6 +7,7 @@ import { ArrowLeft, ImagePlus, RotateCw, Star, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { prepareProductImage } from "@/lib/prepare-product-image";
+import { fieldLimits } from "../../../supabase/functions/_shared/contracts";
 
 export type ProductPhoto = {
   path: string;
@@ -286,7 +287,7 @@ export default function ProductMediaEditor({
             {item.photo && (
               <input
                 aria-label={`Descripción de la foto ${i + 1}`}
-                maxLength={200}
+                maxLength={fieldLimits.alt}
                 disabled={blocked}
                 value={item.photo.alt}
                 onChange={(e) =>

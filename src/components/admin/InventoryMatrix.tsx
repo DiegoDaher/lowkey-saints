@@ -1,6 +1,10 @@
 "use client";
 import Image from "next/image";
-import type { CatalogProduct } from "../../../supabase/functions/_shared/contracts";
+import {
+  fieldLimits,
+  type CatalogProduct,
+} from "../../../supabase/functions/_shared/contracts";
+import NumericInput from "./fields/NumericInput";
 import type { StockDraft } from "@/modules/inventory/domain/stock-draft";
 import { colorPhoto } from "@/modules/inventory/domain/color-photo";
 import { productColors } from "@/lib/catalog-product";
@@ -187,13 +191,10 @@ export default function InventoryMatrix({
                         <span aria-hidden="true" className="font-medium">
                           {size}
                         </span>
-                        <input
+                        <NumericInput
                           aria-label={`${product.name}: ${size} / ${color.name}`}
-                          type="number"
-                          inputMode="numeric"
-                          min="0"
-                          max="100000"
-                          step="1"
+                          intDigits={6}
+                          max={fieldLimits.stockMax}
                           value={value(variant)}
                           disabled={
                             disabled ||
@@ -202,7 +203,7 @@ export default function InventoryMatrix({
                             (!isChanged && full)
                           }
                           onFocus={() => onFocusVariant?.(product, variant)}
-                          onChange={(e) => onChange(variant, e.target.value)}
+                          onValueChange={(v) => onChange(variant, v)}
                         />
                         <small className="flex flex-wrap items-center gap-1.5 text-[var(--admin-muted)]">
                           <span className="truncate">{variant.sku}</span>

@@ -23,6 +23,8 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { api, ApiError } from "@/lib/api";
+import NumericInput from "./fields/NumericInput";
+import { fieldLimits } from "../../../supabase/functions/_shared/contracts";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import {
   saveFinancialPrices,
@@ -425,18 +427,17 @@ export default function FinanceWorkspace({
           >
             <label>
               Umbral global de margen bajo (%)
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="0.01"
+              <NumericInput
                 required
+                intDigits={3}
+                decimals={2}
+                max={fieldLimits.thresholdMax}
                 value={threshold ?? data.settings.lowMarginThreshold}
                 disabled={pending || loading}
-                onChange={(e) => {
+                onValueChange={(v) => {
                   if (threshold === null)
                     thresholdVersion.current = data.settings.version;
-                  setThreshold(e.target.value);
+                  setThreshold(v);
                 }}
               />
             </label>
@@ -502,32 +503,28 @@ export default function FinanceWorkspace({
                       </small>
                     </td>
                     <td className="p-3">
-                      <input
+                      <NumericInput
                         aria-label={"Precio de Venta de " + row.name}
                         form={"finance-" + row.id}
-                        type="number"
-                        min="0"
-                        max="99999999.99"
-                        step="0.01"
+                        intDigits={fieldLimits.moneyIntDigits}
+                        decimals={2}
                         required
                         disabled={pending || loading}
                         value={drafts[row.id]?.salePrice ?? row.salePrice}
-                        onChange={(e) => edit(row, "salePrice", e.target.value)}
+                        onValueChange={(v) => edit(row, "salePrice", v)}
                       />
                     </td>
                     <td className="p-3">
-                      <input
+                      <NumericInput
                         aria-label={"Costo Interno Directo de " + row.name}
                         form={"finance-" + row.id}
-                        type="number"
-                        min="0"
-                        max="99999999.99"
-                        step="0.01"
+                        intDigits={fieldLimits.moneyIntDigits}
+                        decimals={2}
                         required
                         placeholder="Sin costo"
                         disabled={pending || loading}
                         value={drafts[row.id]?.costPrice ?? row.costPrice ?? ""}
-                        onChange={(e) => edit(row, "costPrice", e.target.value)}
+                        onValueChange={(v) => edit(row, "costPrice", v)}
                       />
                     </td>
                     <td className="p-3 text-right tabular-nums">

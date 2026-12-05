@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import {
+  fieldLimits,
   variantInput,
   variantUpdateInput,
   type CatalogProduct,
@@ -11,6 +12,8 @@ import AdminButton from "./AdminButton";
 import AdminBadge from "./AdminBadge";
 import AdminEmptyState from "./AdminEmptyState";
 import { useConfirm } from "./ConfirmDialog";
+import CharCounter from "./fields/CharCounter";
+import { filterSku } from "@/lib/input-filters";
 import {
   Archive,
   ArchiveRestore,
@@ -278,21 +281,51 @@ export default function VariantEditor({
                 ? "Editar variante"
                 : "Nueva variante (stock inicial: 0)"}
             </legend>
-            {(["size", "color", "colorHex", "sku"] as const).map((key, i) => (
+            {(
+              [
+                ["size", "Talla", fieldLimits.size],
+                ["color", "Color", fieldLimits.color],
+                ["sku", "SKU", fieldLimits.sku],
+              ] as const
+            ).map(([key, label, max]) => (
               <label key={key}>
-                {["Talla", "Color", "Color visual", "SKU"][i]}
+                {label}
                 <input
                   name={key}
                   required
-                  maxLength={key === "size" ? 30 : key === "sku" ? 80 : 60}
-                  type={key === "colorHex" ? "color" : "text"}
+                  autoComplete="off"
+                  spellCheck={key === "sku" ? false : undefined}
+                  maxLength={max}
+                  placeholder={key === "sku" ? "LKS-CAM-NEG-M" : undefined}
+                  aria-describedby={`variant-${key}-count`}
                   value={draft[key]}
-                  onChange={(e) =>
-                    setDraft((old) => ({ ...old, [key]: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    const value =
+                      key === "sku"
+                        ? filterSku(e.target.value).slice(0, max)
+                        : e.target.value;
+                    setDraft((old) => ({ ...old, [key]: value }));
+                  }}
+                />
+                <CharCounter
+                  id={`variant-${key}-count`}
+                  length={draft[key].length}
+                  max={max}
                 />
               </label>
             ))}
+            <label>
+              Color visual
+              <input
+                name="colorHex"
+                type="color"
+                required
+                value={draft.colorHex}
+                onChange={(e) =>
+                  setDraft((old) => ({ ...old, colorHex: e.target.value }))
+                }
+              />
+            </label>
             <div className="flex flex-wrap gap-3">
               <AdminButton
                 type="submit"
