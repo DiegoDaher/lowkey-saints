@@ -45,7 +45,11 @@ Ocultar una sección es solo presentación: cada página vuelve a exigir su perm
 | `AdminModal`                    | `AdminModal.tsx`                   | Diálogo nativo: fondo inerte, scroll bloqueado, retorno de foco, Escape y confirmación de descarte dentro del mismo modal |
 | `AdminNavigation`               | `AdminNavigation.tsx`              | Menú lateral filtrado por rol                                                                                             |
 
-Todos viven en `src/components/admin/`. La carga diferida de los editores tiene un fallback local para no suspender ni recargar el catálogo completo.
+Todos viven en `src/components/admin/`.
+
+Miniaturas y colores: las fotos del panel usan `next/image` con `unoptimized` y un marcador `--admin-surface-muted` con `ImageOff` ("Sin foto") cuando faltan. La muestra de color es un círculo con el hexadecimal de la variante, `aria-hidden` y siempre acompañado del nombre del color. El inventario agrupa por color en bloques `.admin-inventory-color` con foto 4:5, muestra, nombre y tallas.
+
+La carga diferida de los editores tiene un fallback local para no suspender ni recargar el catálogo completo.
 
 ## Íconos y acciones
 

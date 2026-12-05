@@ -30,7 +30,13 @@ Requiere `catalog:write` (solo ADMIN).
 
 Requiere `stock:write` (ADMIN y OPERATOR). OPERATOR consulta y actualiza existencias, pero no administra el catálogo ni las variantes.
 
-- Matriz por prenda: tallas en filas y colores en columnas. Las celdas inexistentes muestran `—` y las archivadas son de solo lectura.
+- Una tarjeta por prenda (`.admin-card`) con miniatura, total de unidades, número de colores y tallas, e insignias "Archivado" y "N modificadas".
+- Dentro de la tarjeta hay un bloque por color (`<fieldset>` con leyenda accesible "Existencias de {prenda}, color {color}"). Cada bloque muestra:
+  - La foto base del color (`colorPhoto` en `src/modules/inventory/domain/color-photo.ts`). Usa primero una foto con ese color, después una foto general y por último la portada. Sin fotos muestra "Sin foto". Si la foto no es la propia del color aparece la insignia "Foto general".
+  - La muestra del color, el nombre, las unidades y las tallas.
+  - Una fila por talla con su campo de existencias (etiqueta accesible `{prenda}: {talla} / {color}`), el SKU y las insignias "Archivada" o "Modificada". Las combinaciones inexistentes muestran `—` y las archivadas son de solo lectura.
+- El bloque con foco se resalta (`:focus-within`). Los bloques y filas modificados llevan fondo y borde de advertencia además de la insignia de texto.
+- La barra fija muestra "Editando: {prenda} · {color} / {talla}", con la foto y la muestra de la celda enfocada (`InventoryEditing.tsx`). No es región viva, porque el foco ya anuncia la etiqueta del campo. Se limpia al guardar, descartar o recargar.
 - El borrador registra solo las celdas modificadas de la página actual, hasta **100 por lote** (`src/modules/inventory/domain/stock-draft.ts`).
 - Antes de cambiar filtros, de página o de enlace se ofrece guardar, descartar o cancelar. Al recargar o cerrar se usa la advertencia nativa del navegador. Los borradores viven solo en memoria.
 
@@ -59,15 +65,16 @@ Prefijo: `/functions/v1/api/v1`. Las Server Actions de `src/modules/inventory/ap
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Páginas                 | `src/app/(admin)/admin/(protected)/productos/`, `inventario/`                                                                                                                        |
 | Catálogo y editores     | `src/components/admin/CatalogWorkspace.tsx`, `ProductEditor.tsx`, `ProductDetailsSection.tsx`, `ProductLookSection.tsx`, `VariantEditor.tsx`, `product-draft.ts`, `useCategories.ts` |
-| Matriz de inventario    | `src/components/admin/InventoryMatrix.tsx`                                                                                                                                           |
+| Matriz de inventario    | `src/components/admin/InventoryMatrix.tsx`, `InventoryEditing.tsx`, estilos `.admin-inventory-*` en `src/app/(admin)/admin.css`                                                      |
+| Foto base por color     | `src/modules/inventory/domain/color-photo.ts`                                                                                                                                        |
 | Server Actions          | `src/modules/inventory/application/actions.ts`                                                                                                                                       |
 | Borrador de stock       | `src/modules/inventory/domain/stock-draft.ts`                                                                                                                                        |
 | Lógica de negocio (API) | `supabase/functions/_shared/service.ts`, `contracts.ts`                                                                                                                              |
 
 ## Despliegue
 
-No añade migraciones de esquema ni credenciales nuevas en Next.js. Publicar primero las Edge Functions con contratos compatibles y después Next.js. Verificar ambos roles en staging antes de producción.
+La foto por color requiere la migración `202612040001_product_image_color` (columna opcional `ProductImage.color`, ver [Multimedia](./multimedia.md)). No añade credenciales nuevas en Next.js. Aplicar la migración, publicar después las Edge Functions (el contrato acepta clientes que no envían `color`) y al final Next.js. Publicar primero las Edge Functions con contratos compatibles y después Next.js. Verificar ambos roles en staging antes de producción.
 
 ## Pruebas
 
-`tests/inventory.test.ts`, `tests/inventory.browser.spec.ts`, `tests/admin-modals.browser.spec.ts` y los escenarios ADM-03 de `tests/integration.ts`, además de las regresiones de autenticación y pedidos.
+`tests/inventory.test.ts`, `tests/color-photo.test.ts`, `tests/inventory.browser.spec.ts`, `tests/admin-modals.browser.spec.ts` y los escenarios ADM-03 de `tests/integration.ts`, además de las regresiones de autenticación y pedidos.
