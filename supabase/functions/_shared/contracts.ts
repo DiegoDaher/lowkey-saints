@@ -162,6 +162,7 @@ export const productInput = z
         z.object({
           path: z.string().regex(/^[a-f0-9-]+\.(jpg|png|webp)$/),
           alt: z.string().max(200),
+          color: z.string().trim().max(60).nullable().default(null),
         })
       )
       .max(12)
@@ -217,6 +218,7 @@ export interface CatalogProduct {
     id: string;
     path: string;
     alt: string;
+    color: string | null;
     position: number;
     url: string;
   }[];
