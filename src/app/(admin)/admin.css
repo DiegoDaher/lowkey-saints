@@ -1,4 +1,6 @@
-.admin-area {
+/* Tokens are shared with the access pages (login, recovery), which live in the store shell. */
+.admin-area,
+.admin-access-content {
   --admin-line: #deded8;
   --admin-muted: #62645f;
   --admin-ink: #20231f;
@@ -19,6 +21,8 @@
   --admin-info-bg: #eaf1f7;
   --admin-info-border: #c3d5e4;
   --admin-info-text: #29506e;
+}
+.admin-area {
   flex: 1;
   min-width: 0;
   background: #f5f5f1;
@@ -96,24 +100,82 @@
   font-size: 12px;
 }
 .admin-mobile-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem;
+  gap: 1rem;
+  min-height: 60px;
+  padding: 0.6rem 1rem;
+  padding-top: max(0.6rem, env(safe-area-inset-top));
   background: white;
   border-bottom: 1px solid var(--admin-line);
 }
+.admin-mobile-bar .admin-brand {
+  font-size: 13px;
+}
+/* The drawer opens on the same side as its trigger (right). */
 .admin-mobile-dialog {
+  inset: 0 0 0 auto;
   margin: 0;
   height: 100dvh;
   max-height: 100dvh;
-  width: min(340px, 90vw);
-  padding: 1.25rem;
+  width: min(320px, 86vw);
+  max-width: none;
+  padding: 0;
   border: 0;
+  border-left: 1px solid var(--admin-line);
   background: white;
+  box-shadow: -16px 0 48px #171c1626;
+}
+.admin-mobile-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: admin-drawer-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .admin-mobile-dialog::backdrop {
   background: #171c1666;
+}
+.admin-mobile-dialog[open]::backdrop {
+  animation: admin-fade-in 220ms ease-out;
+}
+.admin-mobile-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 60px;
+  padding: 0.6rem 1rem;
+  padding-top: max(0.6rem, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--admin-line);
+}
+.admin-mobile-dialog__body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem 1rem 1rem;
+}
+.admin-mobile-dialog__body .admin-nav {
+  margin-top: 0.5rem;
+}
+.admin-mobile-dialog__footer {
+  padding: 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--admin-line);
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+@keyframes admin-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes admin-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 .admin-form {
   min-width: 0;
@@ -440,7 +502,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-spinner {
+  .admin-spinner,
+  .admin-mobile-dialog[open],
+  .admin-mobile-dialog[open]::backdrop {
     animation: none;
   }
 }
@@ -465,6 +529,72 @@
 }
 .admin-access-content > .admin-form {
   margin: 2rem auto;
+}
+
+/* ---- Access pages: login, recovery, reset ---- */
+.admin-auth {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 420px;
+  padding: 2rem;
+  background: white;
+  border: 1px solid var(--admin-line);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px #20231f0d;
+  color: var(--admin-ink);
+}
+.admin-auth__header {
+  display: grid;
+  gap: 0.5rem;
+}
+.admin-auth__header p {
+  color: var(--admin-muted);
+  font-size: 14px;
+}
+.admin-form.admin-auth > .admin-auth__form {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.admin-form .admin-auth__form label {
+  margin: 0;
+}
+.admin-form .admin-auth__form input {
+  font-size: 16px; /* avoids iOS zoom on focus */
+  min-height: 46px;
+}
+.admin-auth__forgot {
+  justify-self: end;
+  margin-top: -0.4rem;
+  color: #805c27;
+  font-size: 13px;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.admin-auth__forgot:hover {
+  text-decoration: underline;
+}
+.admin-form > form > .admin-button.admin-auth__submit {
+  align-self: stretch;
+  margin-bottom: 0;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.25rem;
+  font-size: 14px;
+}
+.admin-auth__back {
+  justify-self: center;
+  color: var(--admin-muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.admin-auth__back:hover {
+  color: var(--admin-ink);
 }
 .admin-modal,
 .admin-content .admin-modal {
@@ -782,7 +912,30 @@
     padding-bottom: 1rem;
   }
   .admin-access-content {
-    padding-inline: 0;
+    padding: 1.25rem 1rem 2rem;
+  }
+  .admin-access-content > .admin-form {
+    margin: 0 auto;
+  }
+  .admin-auth {
+    gap: 1.25rem;
+    padding: 1.5rem 1.25rem;
+    border-radius: 14px;
+  }
+  .admin-topbar {
+    min-height: 0;
+    padding: 0.6rem 1rem;
+    font-size: 12px;
+  }
+  /* The welcome banner only repeats the heading on small screens. */
+  .admin-welcome {
+    display: none;
+  }
+  .admin-home {
+    gap: 1.25rem;
+  }
+  .admin-access-card {
+    padding: 1.1rem 1.25rem;
   }
 }
 
