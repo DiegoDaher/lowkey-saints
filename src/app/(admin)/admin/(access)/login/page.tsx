@@ -13,11 +13,18 @@ export default async function Login({
           Contraseña actualizada. Inicia sesión.
         </p>
       )}
-      {params.enlace && (
+      {params.enlace === "invitacion" ? (
         <p role="alert" className="p-4 text-center">
-          El enlace no es válido o expiró.{" "}
-          <Link href="/140210/recuperar">Solicita otro enlace.</Link>
+          La invitación no es válida o expiró. Pide al administrador que te
+          reenvíe la invitación.
         </p>
+      ) : (
+        params.enlace && (
+          <p role="alert" className="p-4 text-center">
+            El enlace no es válido o expiró.{" "}
+            <Link href="/140210/recuperar">Solicita otro enlace.</Link>
+          </p>
+        )
       )}
       <AuthForm mode="login" />
     </>

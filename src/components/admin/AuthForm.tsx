@@ -6,8 +6,11 @@ import { login, requestRecovery, resetPassword } from "@/server/auth/actions";
 
 export default function AuthForm({
   mode,
+  invitation = false,
 }: {
   mode: "login" | "recover" | "reset";
+  /** ADM-06: the invitee just confirmed the email and picks a first password. */
+  invitation?: boolean;
 }) {
   const action =
     mode === "login"
@@ -21,10 +24,18 @@ export default function AuthForm({
       ? "Acceso al equipo"
       : mode === "recover"
         ? "Recuperar contraseña"
-        : "Nueva contraseña";
+        : invitation
+          ? "Crea tu contraseña"
+          : "Nueva contraseña";
   return (
     <main className="admin-form mx-auto w-full max-w-md space-y-6 p-8">
       <h1 className="font-display text-4xl">{title}</h1>
+      {invitation && (
+        <p role="status">
+          Tu correo quedó confirmado y tu cuenta del equipo está activa. Elige
+          una contraseña de 12 a 128 caracteres para entrar.
+        </p>
+      )}
       <form action={formAction} className="space-y-4">
         {mode !== "reset" && (
           <label>

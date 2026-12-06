@@ -20,7 +20,7 @@ try {
   await sql.query("BEGIN");
   await sql.query('LOCK TABLE "AdminProfile" IN EXCLUSIVE MODE');
   const admins = await sql.query(
-    "SELECT id FROM \"AdminProfile\" WHERE role='ADMIN' AND active"
+    "SELECT id FROM \"AdminProfile\" WHERE role='ADMIN' AND status='ACTIVE'"
   );
   const existing = await sql.query(
     "SELECT id FROM auth.users WHERE lower(email)=$1",
@@ -41,7 +41,7 @@ try {
     createdId = userId;
   }
   await sql.query(
-    'INSERT INTO "AdminProfile" (id,role,active,"updatedAt") VALUES ($1,\'ADMIN\',true,now()) ON CONFLICT(id) DO UPDATE SET role=\'ADMIN\',active=true,"updatedAt"=now()',
+    'INSERT INTO "AdminProfile" (id,role,status,"confirmedAt","updatedAt") VALUES ($1,\'ADMIN\',\'ACTIVE\',now(),now()) ON CONFLICT(id) DO UPDATE SET role=\'ADMIN\',status=\'ACTIVE\',"updatedAt"=now()',
     [userId]
   );
   await sql.query("COMMIT");

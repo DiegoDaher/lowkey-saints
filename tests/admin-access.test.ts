@@ -23,11 +23,13 @@ const routes = [
   ["POST", "/restock/retry", false],
   ["GET", "/finances", false],
   ["PUT", "/finances", false],
-  ["GET", "/roles", false],
-  ["PUT", "/roles", false],
   ["GET", "/users", false],
   ["POST", "/users", false],
   ["POST", "/users/id/password-link", false],
+  ["POST", "/users/id/invitation", false],
+  ["DELETE", "/users/id", false],
+  ["PUT", "/users/id/role", false],
+  ["PUT", "/users/id/status", false],
   ["POST", "/images", false],
   ["DELETE", "/images/id", false],
 ] as const;
@@ -51,5 +53,14 @@ test("unknown methods, routes and nested paths fail closed", () => {
   ])
     assert.equal(adminPermission("/v1/admin" + path, "GET"), null);
   assert.equal(adminPermission("/v1/admin/stock", "POST"), null);
+  // ADM-06 replaced /roles with per-user routes.
+  assert.equal(adminPermission("/v1/admin/roles", "PUT"), null);
+  assert.equal(adminPermission("/v1/admin/users/id", "GET"), null);
   assert.equal(adminPermission("/v1/admin/products", "DELETE"), null);
+});
+test("invitation acceptance is never granted by a role", () => {
+  const permission = adminPermission("/v1/admin/invitation/accept", "POST");
+  assert.equal(permission, "invitation");
+  for (const role of ["ADMIN", "OPERATOR"])
+    assert.equal(hasPermission(role, "invitation"), false);
 });

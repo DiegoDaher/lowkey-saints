@@ -7,7 +7,7 @@ import { loadInitial } from "@/server/admin/initial";
 export default async function UsersPage() {
   const [profile, listing] = await Promise.all([
     requireAdmin("roles"),
-    loadInitial<UsersListing>("/admin/users?page=1"),
+    loadInitial<UsersListing>("/admin/users?page=1&status=all"),
   ]);
   return <UsersWorkspace ownId={profile.id} initialListing={listing} />;
 }

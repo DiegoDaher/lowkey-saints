@@ -128,7 +128,7 @@ try {
     const id = created.data.user.id;
     users.push(id);
     await sql.query(
-      'INSERT INTO "AdminProfile" (id, role, active, "createdAt", "updatedAt") VALUES ($1,$2,true,now(),now())',
+      'INSERT INTO "AdminProfile" (id, role, status, "createdAt", "updatedAt") VALUES ($1,$2,\'ACTIVE\',now(),now())',
       [id, role]
     );
     const client = createClient(url, key, {

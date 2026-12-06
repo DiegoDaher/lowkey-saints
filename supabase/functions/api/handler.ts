@@ -12,7 +12,13 @@ import { uploadMedia, discardMedia } from "../_shared/storage/media.ts";
 import { availableOrderActions } from "../_shared/orders/domain/OrderStateValidator.ts";
 import { WhatsAppMessageSerializer } from "../_shared/orders/infra/WhatsAppMessageSerializer.ts";
 import { createClient } from "@supabase/supabase-js";
-import { AdminUsers } from "../_shared/admin-users.ts";
+import { AuthGateway } from "../_shared/admin-users/infra/AuthGateway.ts";
+import { ListAdminUsersUseCase } from "../_shared/admin-users/application/ListAdminUsersUseCase.ts";
+import { InviteAdminUserUseCase } from "../_shared/admin-users/application/InviteAdminUserUseCase.ts";
+import { CancelInvitationUseCase } from "../_shared/admin-users/application/CancelInvitationUseCase.ts";
+import { AcceptInvitationUseCase } from "../_shared/admin-users/application/AcceptInvitationUseCase.ts";
+import { ChangeAdminUserUseCase } from "../_shared/admin-users/application/ChangeAdminUserUseCase.ts";
+import { SendPasswordLinkUseCase } from "../_shared/admin-users/application/SendPasswordLinkUseCase.ts";
 import {
   adminPermission,
   hasPermission,
@@ -38,6 +44,10 @@ import {
   notificationStatuses,
   restockAdminQuery,
   retryInput,
+  inviteUserInput,
+  changeRoleInput,
+  changeStatusInput,
+  usersQuery,
 } from "../_shared/contracts.ts";
 import { retryEligibility } from "../_shared/restock/domain/NotificationDeliveryPolicy.ts";
 import { GetCatalogFilteredUseCase } from "../_shared/catalog/application/GetCatalogFilteredUseCase.ts";
@@ -127,8 +137,14 @@ export function createApiHandler(
     const profile = await timing.measure("profile", () =>
       db.adminProfile.findUnique({ where: { id: userId } })
     );
+    // An invitee confirming the email is the only non-ACTIVE caller allowed,
+    // and only on that route; the use case checks Auth's confirmation.
+    if (permission === "invitation") {
+      if (profile && profile.status !== "DISABLED") return profile;
+      throw new AppError(403, "No tienes permiso");
+    }
     if (
-      !profile?.active ||
+      profile?.status !== "ACTIVE" ||
       !permission ||
       !hasPermission(profile.role, permission)
     )
@@ -715,64 +731,77 @@ export function createApiHandler(
           (await finances.save(v.productId, { costPrice: v.costPrice })).cost
         );
       }
+      // ADM-06 · Usuarios: invitations, status and role changes.
+      const userRoute = route.match(
+        /^\/v1\/admin\/users\/([^/]+)(?:\/(password-link|invitation|role|status))?$/
+      );
+      const authGateway = new AuthGateway(auth);
       if (route === "/v1/admin/users" && method === "GET") {
-        const page = z.coerce
-          .number()
-          .int()
-          .min(1)
-          .max(100000)
-          .parse(url.searchParams.get("page") || "1");
-        return json(await new AdminUsers(db, auth).list(page));
+        const query = usersQuery.parse({
+          page: url.searchParams.get("page") ?? undefined,
+          status: url.searchParams.get("status") ?? undefined,
+        });
+        return json(
+          await new ListAdminUsersUseCase(db, authGateway).execute(
+            query.page,
+            query.status
+          )
+        );
       }
       if (route === "/v1/admin/users" && method === "POST") {
-        const input = z
-          .object({
-            email: z.string().trim().toLowerCase().email().max(254),
-            role: z.enum(["ADMIN", "OPERATOR"]),
-          })
-          .strict()
-          .parse(await body(req));
+        const input = inviteUserInput.parse(await body(req));
         return json(
-          await new AdminUsers(db, auth).create(input.email, input.role),
+          await new InviteAdminUserUseCase(db, authGateway).invite(
+            input.email,
+            input.role
+          ),
           201
         );
       }
-      if (
-        /^\/v1\/admin\/users\/[^/]+\/password-link$/.test(route) &&
-        method === "POST"
-      ) {
+      if (route === "/v1/admin/invitation/accept" && method === "POST")
         return json(
-          await new AdminUsers(db, auth).sendLink(id.parse(route.split("/")[4]))
+          await new AcceptInvitationUseCase(db, authGateway).execute(
+            profile!.id
+          )
         );
-      }
-      if (route === "/v1/admin/roles" && method === "GET")
-        return json(
-          await db.adminProfile.findMany({
-            orderBy: { createdAt: "asc" },
-            take: 100,
-          })
-        );
-      if (route === "/v1/admin/roles" && method === "PUT") {
-        const v = z
-          .object({
-            id,
-            role: z.enum(["ADMIN", "OPERATOR"]),
-            active: z.boolean(),
-          })
-          .strict()
-          .parse(await body(req));
-        if (v.id === profile?.id)
-          throw new AppError(400, "No puedes modificar tu propio rol");
-        const { data, error } = await auth.auth.admin.getUserById(v.id);
-        if (error || !data.user)
-          throw new AppError(400, "El usuario debe existir en Supabase Auth");
-        return json(
-          await db.adminProfile.upsert({
-            where: { id: v.id },
-            create: v,
-            update: { role: v.role, active: v.active },
-          })
-        );
+      if (userRoute) {
+        const target = id.parse(userRoute[1]);
+        const action = userRoute[2];
+        if (action === "password-link" && method === "POST")
+          return json(
+            await new SendPasswordLinkUseCase(db, authGateway).execute(target)
+          );
+        if (action === "invitation" && method === "POST")
+          return json(
+            await new InviteAdminUserUseCase(db, authGateway).resend(target)
+          );
+        if (!action && method === "DELETE")
+          return json(
+            await new CancelInvitationUseCase(db, authGateway).execute(
+              profile!.id,
+              target
+            )
+          );
+        if (action === "role" && method === "PUT") {
+          const v = changeRoleInput.parse(await body(req));
+          return json(
+            await new ChangeAdminUserUseCase(db).role(
+              profile!.id,
+              target,
+              v.role
+            )
+          );
+        }
+        if (action === "status" && method === "PUT") {
+          const v = changeStatusInput.parse(await body(req));
+          return json(
+            await new ChangeAdminUserUseCase(db).status(
+              profile!.id,
+              target,
+              v.status
+            )
+          );
+        }
       }
       if (route === "/v1/admin/images" && method === "POST") {
         const bytes = await readLimitedBody(

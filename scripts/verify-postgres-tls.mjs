@@ -31,7 +31,7 @@ try {
   if (created.error) throw created.error;
   userId = created.data.user.id;
   await sql.query(
-    'INSERT INTO "AdminProfile" (id,role,active,"createdAt","updatedAt") VALUES ($1,\'ADMIN\',true,now(),now())',
+    'INSERT INTO "AdminProfile" (id,role,status,"createdAt","updatedAt") VALUES ($1,\'ADMIN\',\'ACTIVE\',now(),now())',
     [userId]
   );
   const session = await client.auth.signInWithPassword({ email, password });

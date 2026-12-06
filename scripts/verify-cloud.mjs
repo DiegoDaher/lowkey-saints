@@ -15,7 +15,7 @@ try {
     "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class JOIN pg_namespace n ON n.oid=relnamespace WHERE n.nspname='public' AND relkind='r' ORDER BY relname"
   );
   const admins = await client.query(
-    "SELECT count(*)::int AS count FROM \"AdminProfile\" WHERE active AND role='ADMIN'"
+    "SELECT count(*)::int AS count FROM \"AdminProfile\" WHERE status='ACTIVE' AND role='ADMIN'"
   );
   const accounts = await client.query(
     "SELECT count(*)::int AS count FROM auth.users"

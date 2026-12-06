@@ -10,7 +10,7 @@ try {
   await client.query("BEGIN");
   await client.query('LOCK TABLE "AdminProfile" IN EXCLUSIVE MODE');
   const existing = await client.query(
-    "SELECT id FROM \"AdminProfile\" WHERE role='ADMIN' AND active=true"
+    "SELECT id FROM \"AdminProfile\" WHERE role='ADMIN' AND status='ACTIVE'"
   );
   const user = await client.query(
     "SELECT id FROM auth.users WHERE lower(email)=lower($1)",
@@ -21,7 +21,7 @@ try {
   if (existing.rows.some((r) => r.id !== user.rows[0].id))
     throw new Error("An ADMIN already exists; use the administration panel");
   await client.query(
-    'INSERT INTO "AdminProfile"(id,role,active,"updatedAt") VALUES ($1,\'ADMIN\',true,now()) ON CONFLICT(id) DO UPDATE SET role=\'ADMIN\',active=true,"updatedAt"=now()',
+    'INSERT INTO "AdminProfile"(id,role,status,"confirmedAt","updatedAt") VALUES ($1,\'ADMIN\',\'ACTIVE\',now(),now()) ON CONFLICT(id) DO UPDATE SET role=\'ADMIN\',status=\'ACTIVE\',"updatedAt"=now()',
     [user.rows[0].id]
   );
   await client.query("COMMIT");
