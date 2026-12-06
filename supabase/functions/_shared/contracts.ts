@@ -28,6 +28,7 @@ export const fieldLimits = {
   moneyIntDigits: 8,
   cmIntDigits: 3,
   thresholdMax: 100,
+  email: 254,
 } as const;
 const maxChars = (n: number) => `Máximo ${n} caracteres`;
 const limitedText = (n: number) => text.max(n, maxChars(n));
@@ -339,3 +340,32 @@ export interface OrderHistoryEntry {
   source: "CHECKOUT" | "MANUAL" | "EXPIRATION";
   actorId: string | null;
 }
+
+/** ADM-06 · Usuarios del panel. */
+export const adminRoleInput = z.enum(["ADMIN", "OPERATOR"]);
+export const inviteUserInput = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email("Correo inválido")
+      .max(fieldLimits.email, maxChars(fieldLimits.email)),
+    role: adminRoleInput,
+  })
+  .strict();
+export const changeRoleInput = z.object({ role: adminRoleInput }).strict();
+/** PENDING is never set by hand: only confirming the invitation activates. */
+export const changeStatusInput = z
+  .object({ status: z.enum(["ACTIVE", "DISABLED"]) })
+  .strict();
+export const adminUserFilters = [
+  "all",
+  "pending",
+  "active",
+  "disabled",
+] as const;
+export const usersQuery = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  status: z.enum(adminUserFilters).default("all"),
+});

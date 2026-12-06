@@ -6,8 +6,11 @@ import { login, requestRecovery, resetPassword } from "@/server/auth/actions";
 
 export default function AuthForm({
   mode,
+  invitation = false,
 }: {
   mode: "login" | "recover" | "reset";
+  /** ADM-06: the invitee just confirmed the email and picks a first password. */
+  invitation?: boolean;
 }) {
   const action =
     mode === "login"
@@ -21,11 +24,25 @@ export default function AuthForm({
       ? "Acceso al equipo"
       : mode === "recover"
         ? "Recuperar contraseña"
-        : "Nueva contraseña";
+        : invitation
+          ? "Crea tu contraseña"
+          : "Nueva contraseña";
   return (
-    <main className="admin-form mx-auto w-full max-w-md space-y-6 p-8">
-      <h1 className="font-display text-4xl">{title}</h1>
-      <form action={formAction} className="space-y-4">
+    <main className="admin-form admin-auth">
+      <header className="admin-auth__header">
+        <span className="admin-eyebrow">PANEL DE ADMINISTRACIÓN</span>
+        <h1>{title}</h1>
+        {mode === "recover" && (
+          <p>Te enviaremos un enlace a tu correo para crear una nueva.</p>
+        )}
+      </header>
+      {invitation && (
+        <p role="status">
+          Tu correo quedó confirmado y tu cuenta del equipo está activa. Elige
+          una contraseña de 12 a 128 caracteres para entrar.
+        </p>
+      )}
+      <form action={formAction} className="admin-auth__form">
         {mode !== "reset" && (
           <label>
             Correo
@@ -53,6 +70,11 @@ export default function AuthForm({
             />
           </label>
         )}
+        {mode === "login" && (
+          <Link className="admin-auth__forgot" href="/140210/recuperar">
+            Olvidé mi contraseña
+          </Link>
+        )}
         {mode === "reset" && (
           <label>
             Confirmar contraseña
@@ -66,10 +88,12 @@ export default function AuthForm({
             />
           </label>
         )}
+        {state.error && <p role="alert">{state.error}</p>}
+        {state.message && <p role="status">{state.message}</p>}
         <AdminButton
           disabled={pending}
           aria-busy={pending}
-          className="shop-button"
+          className="shop-button admin-auth__submit"
         >
           {pending
             ? "Procesando…"
@@ -80,22 +104,14 @@ export default function AuthForm({
                 : "Guardar contraseña"}
         </AdminButton>
       </form>
-      {state.error && <p role="alert">{state.error}</p>}
-      {state.message && <p role="status">{state.message}</p>}
-      <Link
-        className="underline"
-        href={
-          mode === "login" || mode === "reset"
-            ? "/140210/recuperar"
-            : "/140210/login"
-        }
-      >
-        {mode === "login"
-          ? "Olvidé mi contraseña"
-          : mode === "reset"
-            ? "Solicitar otro enlace"
-            : "Volver al acceso"}
-      </Link>
+      {mode !== "login" && (
+        <Link
+          className="admin-auth__back"
+          href={mode === "reset" ? "/140210/recuperar" : "/140210/login"}
+        >
+          {mode === "reset" ? "Solicitar otro enlace" : "Volver al acceso"}
+        </Link>
+      )}
     </main>
   );
 }

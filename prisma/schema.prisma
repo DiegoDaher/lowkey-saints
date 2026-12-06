@@ -16,6 +16,13 @@ enum Role {
   OPERATOR
 }
 
+/// PENDING: invited, email not confirmed yet (no access). DISABLED: turned off by an ADMIN.
+enum AdminUserStatus {
+  PENDING
+  ACTIVE
+  DISABLED
+}
+
 enum OrderStatus {
   PENDING_PAYMENT
   CONFIRMED
@@ -265,11 +272,16 @@ model Notification {
 }
 
 model AdminProfile {
-  id        String   @id @db.Uuid
-  role      Role
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String          @id @db.Uuid
+  role        Role
+  /// Direct inserts (bootstrap scripts) stay ACTIVE; invitations set PENDING explicitly.
+  status      AdminUserStatus @default(ACTIVE)
+  invitedAt   DateTime?
+  confirmedAt DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([status, createdAt, id])
 }
 
 model RateLimit {

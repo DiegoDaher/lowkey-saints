@@ -1,7 +1,14 @@
 export type AdminRole = "ADMIN" | "OPERATOR";
-export type AdminProfile = { id: string; role: AdminRole; active: boolean };
+export type AdminUserStatus = "PENDING" | "ACTIVE" | "DISABLED";
+export type AdminProfile = {
+  id: string;
+  role: AdminRole;
+  status: AdminUserStatus;
+};
 export type AdminPermission =
   | "session"
+  /** Only for a PENDING invitee confirming their account; no role grants it. */
+  | "invitation"
   | "catalog:read"
   | "catalog:write"
   | "stock:write"
@@ -22,6 +29,7 @@ export function hasPermission(
   role: string,
   permission: AdminPermission
 ): boolean {
+  if (permission === "invitation") return false;
   return (
     role === "ADMIN" ||
     (role === "OPERATOR" && operatorPermissions.includes(permission))
@@ -37,10 +45,19 @@ export function adminPermission(
   if (route === "/v1/admin/users" && ["GET", "POST"].includes(method))
     return "roles";
   if (
-    /^\/v1\/admin\/users\/[^/]+\/password-link$/.test(route) &&
+    /^\/v1\/admin\/users\/[^/]+\/(?:password-link|invitation)$/.test(route) &&
     method === "POST"
   )
     return "roles";
+  if (/^\/v1\/admin\/users\/[^/]+$/.test(route) && method === "DELETE")
+    return "roles";
+  if (
+    /^\/v1\/admin\/users\/[^/]+\/(?:role|status)$/.test(route) &&
+    method === "PUT"
+  )
+    return "roles";
+  if (route === "/v1/admin/invitation/accept" && method === "POST")
+    return "invitation";
   if (route === "/v1/admin/health" && method === "GET") return "health";
   if (/^\/v1\/admin\/products(?:\/[^/]+)?$/.test(route)) {
     if (method === "GET") return "catalog:read";
@@ -78,8 +95,6 @@ export function adminPermission(
     return "finances";
   if (route === "/v1/admin/finances" && ["GET", "PUT"].includes(method))
     return "finances";
-  if (route === "/v1/admin/roles" && ["GET", "PUT"].includes(method))
-    return "roles";
   if (route === "/v1/admin/images" && method === "POST") return "images";
   if (/^\/v1\/admin\/images\/[^/]+$/.test(route) && method === "DELETE")
     return "images";

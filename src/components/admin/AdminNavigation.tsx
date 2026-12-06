@@ -103,7 +103,9 @@ export default function AdminNavigation({ role }: { role: AdminRole }) {
         </p>
       </div>
       <div className="admin-mobile-bar">
-        <span className="admin-brand">LOWKEY SAINTS</span>
+        <Link className="admin-brand" href="/140210" prefetch={false}>
+          LOWKEY SAINTS
+        </Link>
         <AdminButton
           ref={trigger}
           type="button"
@@ -113,8 +115,8 @@ export default function AdminNavigation({ role }: { role: AdminRole }) {
             dialog.current?.showModal();
             setOpen(true);
           }}
+          icon={Menu}
         >
-          <Menu aria-hidden="true" size={18} />
           Menú
         </AdminButton>
       </div>
@@ -125,13 +127,22 @@ export default function AdminNavigation({ role }: { role: AdminRole }) {
         onCancel={close}
         onClose={() => setOpen(false)}
       >
-        <div className="flex items-center justify-between gap-4">
-          <strong>Administración</strong>
-          <AdminButton type="button" onClick={close} aria-label="Cerrar menú">
-            <X aria-hidden="true" size={18} />
-          </AdminButton>
+        <div className="admin-mobile-dialog__header">
+          <span className="admin-brand">
+            LOWKEY SAINTS<span>Administración</span>
+          </span>
+          <AdminButton
+            type="button"
+            onClick={close}
+            icon={X}
+            iconOnly
+            aria-label="Cerrar menú"
+          />
         </div>
-        {links}
+        <div className="admin-mobile-dialog__body">{links}</div>
+        <p className="admin-mobile-dialog__footer">
+          {role === "ADMIN" ? "Administrador" : "Operador"}
+        </p>
       </dialog>
     </>
   );

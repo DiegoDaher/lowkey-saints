@@ -29,7 +29,7 @@ try {
     throw new Error(`Test account creation failed: ${created.error.status}`);
   userId = created.data.user.id;
   await sql.query(
-    'INSERT INTO "AdminProfile" (id,role,active,"createdAt","updatedAt") VALUES ($1,$2,true,now(),now())',
+    'INSERT INTO "AdminProfile" (id,role,status,"createdAt","updatedAt") VALUES ($1,$2,\'ACTIVE\',now(),now())',
     [userId, checkAdministration ? "ADMIN" : "OPERATOR"]
   );
   const login = await client.auth.signInWithPassword({ email, password });

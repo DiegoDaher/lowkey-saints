@@ -12,6 +12,7 @@ const user = {
 };
 const encode = (value) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
+const acceptedInvitations = [];
 const usedRecovery = new Set();
 const recoveries = new Map();
 const revoked = new Set();
@@ -210,7 +211,7 @@ createServer(async (req, res) => {
       res.end(
         JSON.stringify({
           id: user.id,
-          active: true,
+          status: "ACTIVE",
           role: ["admin@example.test", "inventory-admin@example.test"].includes(
             email
           )
@@ -219,6 +220,17 @@ createServer(async (req, res) => {
         })
       );
     }
+  } else if (
+    req.url === "/functions/v1/api/v1/admin/invitation/accept" &&
+    req.method === "POST" &&
+    email &&
+    !revoked.has(email)
+  ) {
+    // ADM-06: the confirm route activates the invitee before the password step.
+    acceptedInvitations.push(email);
+    res.end(JSON.stringify({ status: "ACTIVE" }));
+  } else if (req.url === "/test/invitations" && req.method === "GET") {
+    res.end(JSON.stringify(acceptedInvitations));
   } else if (req.url === "/test/inventory/reset" && req.method === "POST") {
     inventory = seedInventory();
     financialSettings = { lowMarginThreshold: "30.00", version: 0 };

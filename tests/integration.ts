@@ -861,7 +861,11 @@ Deno.test({
           data: { id: crypto.randomUUID(), role: "OPERATOR" },
         }),
         INACTIVE: await db.adminProfile.create({
-          data: { id: crypto.randomUUID(), role: "OPERATOR", active: false },
+          data: {
+            id: crypto.randomUUID(),
+            role: "OPERATOR",
+            status: "DISABLED",
+          },
         }),
       };
       const fakeAuth = {
@@ -883,13 +887,16 @@ Deno.test({
         },
       } as unknown as NonNullable<Parameters<typeof createApiHandler>[1]>;
       const handler = createApiHandler(db, fakeAuth);
-      // Users: exercise real HTTP authorization, persistence and delivery cooldown.
+      // Users (ADM-06): real HTTP authorization, invitation life cycle,
+      // persistence and delivery cooldowns.
       const createdEmails = new Map<string, string>();
+      const confirmedIds = new Set<string>();
       const usersAdmin = await db.adminProfile.create({
         data: { id: crypto.randomUUID(), role: "ADMIN" },
       });
       let mailFails = false;
       let deliveries = 0;
+      let invites = 0;
       const usersHandler = createApiHandler(db, {
         auth: {
           getClaims: (token: string) =>
@@ -898,15 +905,22 @@ Deno.test({
                   data: { claims: { sub: usersAdmin.id } },
                   error: null,
                 })
-              : fakeAuth.auth.getClaims(token),
+              : token.startsWith("INVITEE:")
+                ? Promise.resolve({
+                    data: { claims: { sub: token.slice(8) } },
+                    error: null,
+                  })
+                : fakeAuth.auth.getClaims(token),
           admin: {
-            createUser: ({ email }: { email: string }) => {
-              if ([...createdEmails.values()].includes(email))
+            inviteUserByEmail: (email: string) => {
+              invites++;
+              const existing = [...createdEmails].find(([, e]) => e === email);
+              if (existing && confirmedIds.has(existing[0]))
                 return Promise.resolve({
                   data: {},
                   error: { code: "email_exists" },
                 });
-              const id = crypto.randomUUID();
+              const id = existing?.[0] ?? crypto.randomUUID();
               createdEmails.set(id, email);
               return Promise.resolve({ data: { user: { id } }, error: null });
             },
@@ -916,6 +930,10 @@ Deno.test({
                   user: {
                     id,
                     email: createdEmails.get(id) || `${id}@example.test`,
+                    email_confirmed_at:
+                      createdEmails.has(id) && !confirmedIds.has(id)
+                        ? null
+                        : "2026-12-06T00:00:00Z",
                   },
                 },
                 error: null,
@@ -954,6 +972,10 @@ Deno.test({
           ["/users", "GET"],
           ["/users", "POST"],
           [`/users/${profiles.ADMIN.id}/password-link`, "POST"],
+          [`/users/${profiles.ADMIN.id}/invitation`, "POST"],
+          [`/users/${profiles.ADMIN.id}`, "DELETE"],
+          [`/users/${profiles.ADMIN.id}/role`, "PUT"],
+          [`/users/${profiles.ADMIN.id}/status`, "PUT"],
         ]) {
           const response = await usersRequest(path, method, token);
           assert(
@@ -963,29 +985,41 @@ Deno.test({
         }
       }
       for (const role of ["ADMIN", "OPERATOR"]) {
-        mailFails = role === "OPERATOR";
         const input = { email: `${role.toLowerCase()}-new@example.test`, role };
         const response = await usersRequest("/users", "POST", "ADMIN", input);
         const result = await response.json();
         assert(
-          response.status === 201 && !result.password,
-          "creates without exposing password"
+          response.status === 201 &&
+            !result.password &&
+            result.status === "PENDING",
+          "invites without exposing a password and stays pending"
         );
+        const saved = await db.adminProfile.findUniqueOrThrow({
+          where: { id: result.id },
+        });
         assert(
-          result.emailStatus === (mailFails ? "failed" : "accepted"),
-          "reports partial email failure"
-        );
-        assert(
-          (
-            await db.adminProfile.findUniqueOrThrow({
-              where: { id: result.id },
-            })
-          ).role === role,
-          "persists chosen role"
+          saved.role === role &&
+            saved.status === "PENDING" &&
+            !!saved.invitedAt,
+          "persists chosen role as a pending invitation"
         );
         assert(
           (await usersRequest("/users", "POST", "ADMIN", input)).status === 409,
-          "duplicate is conflict"
+          "inviting a pending email again is a conflict"
+        );
+        assert(
+          await db.adminProfile.findUnique({ where: { id: result.id } }),
+          "duplicate invite keeps the pending account"
+        );
+        assert(
+          (
+            await usersRequest(
+              `/users/${result.id}/invitation`,
+              "POST",
+              "ADMIN"
+            )
+          ).status === 429,
+          "initial invitation consumes cooldown"
         );
         assert(
           (
@@ -994,27 +1028,161 @@ Deno.test({
               "POST",
               "ADMIN"
             )
-          ).status === 429,
-          "initial email consumes cooldown"
+          ).status === 400,
+          "pending accounts get no password link"
+        );
+        assert(
+          (
+            await usersRequest(`/users/${result.id}/status`, "PUT", "ADMIN", {
+              status: "ACTIVE",
+            })
+          ).status === 409,
+          "an admin never activates a pending account by hand"
+        );
+        assert(
+          (await usersRequest("/me", "GET", "INVITEE:" + result.id)).status ===
+            403,
+          "pending account has no panel access"
         );
         await db.rateLimit.update({
-          where: { key: "admin-password-link:" + result.id },
+          where: { key: "admin-invitation:" + result.id },
           data: { expiresAt: new Date(0) },
         });
-        mailFails = false;
-        const before = deliveries;
+        const before = invites;
         const concurrent = await Promise.all([
-          usersRequest(`/users/${result.id}/password-link`, "POST", "ADMIN"),
-          usersRequest(`/users/${result.id}/password-link`, "POST", "ADMIN"),
+          usersRequest(`/users/${result.id}/invitation`, "POST", "ADMIN"),
+          usersRequest(`/users/${result.id}/invitation`, "POST", "ADMIN"),
         ]);
         assert(
           concurrent
             .map((r) => r.status)
             .sort()
-            .join() === "200,429" && deliveries === before + 1,
+            .join() === "200,429" && invites === before + 1,
           "atomic cooldown allows one resend"
         );
+        assert(
+          (
+            await usersRequest(
+              "/invitation/accept",
+              "POST",
+              "INVITEE:" + result.id
+            )
+          ).status === 403,
+          "unconfirmed email cannot accept"
+        );
+        confirmedIds.add(result.id);
+        for (let i = 0; i < 2; i++)
+          assert(
+            (
+              await usersRequest(
+                "/invitation/accept",
+                "POST",
+                "INVITEE:" + result.id
+              )
+            ).status === 200,
+            "confirmed invitee activates (idempotent)"
+          );
+        const accepted = await db.adminProfile.findUniqueOrThrow({
+          where: { id: result.id },
+        });
+        assert(
+          accepted.status === "ACTIVE" && !!accepted.confirmedAt,
+          "acceptance records confirmation"
+        );
+        mailFails = role === "OPERATOR";
+        const mailed = deliveries;
+        assert(
+          (
+            await usersRequest(
+              `/users/${result.id}/password-link`,
+              "POST",
+              "ADMIN"
+            )
+          ).status === (mailFails ? 503 : 200) && deliveries === mailed + 1,
+          "active accounts get a password link; mail failure is reported"
+        );
+        mailFails = false;
+        assert(
+          (
+            await usersRequest(`/users/${result.id}/status`, "PUT", "ADMIN", {
+              status: "DISABLED",
+            })
+          ).status === 200 &&
+            (await usersRequest("/me", "GET", "INVITEE:" + result.id))
+              .status === 403,
+          "deactivation removes access immediately"
+        );
+        assert(
+          (
+            await usersRequest(
+              "/invitation/accept",
+              "POST",
+              "INVITEE:" + result.id
+            )
+          ).status === 403,
+          "a disabled account cannot reactivate itself"
+        );
+        assert(
+          (
+            await usersRequest(`/users/${result.id}/status`, "PUT", "ADMIN", {
+              status: "ACTIVE",
+            })
+          ).status === 200,
+          "reactivation"
+        );
+        assert(
+          (await usersRequest(`/users/${result.id}`, "DELETE", "ADMIN"))
+            .status === 409,
+          "only pending invitations can be cancelled"
+        );
       }
+      const cancelled = await (
+        await usersRequest("/users", "POST", "ADMIN", {
+          email: "cancel-me@example.test",
+          role: "OPERATOR",
+        })
+      ).json();
+      assert(
+        (
+          await usersRequest(`/users/${cancelled.id}/role`, "PUT", "ADMIN", {
+            role: "ADMIN",
+          })
+        ).status === 200,
+        "role changes on a pending account"
+      );
+      assert(
+        (await usersRequest(`/users/${cancelled.id}`, "DELETE", "ADMIN"))
+          .status === 200 &&
+          !(await db.adminProfile.findUnique({ where: { id: cancelled.id } })),
+        "cancelling removes the pending profile"
+      );
+      for (const [path, body] of [
+        [`/users/${usersAdmin.id}/role`, { role: "OPERATOR" }],
+        [`/users/${usersAdmin.id}/status`, { status: "DISABLED" }],
+      ] as const)
+        assert(
+          (await usersRequest(path, "PUT", "ADMIN", body)).status === 400,
+          "an admin never edits their own account"
+        );
+      const pendingList = await usersRequest(
+        "/users?page=1&status=pending",
+        "GET",
+        "ADMIN"
+      );
+      const pendingBody = await pendingList.json();
+      assert(
+        pendingList.status === 200 &&
+          pendingBody.users.every(
+            (u: { status: string }) => u.status === "PENDING"
+          ) &&
+          typeof pendingBody.counts?.all === "number",
+        "filters by status with counts"
+      );
+      assert(
+        (await usersRequest("/users?status=nope", "GET", "ADMIN")).status ===
+          400,
+        "rejects unknown status filter"
+      );
       const usersList = await usersRequest("/users?page=1", "GET", "ADMIN");
       assert(
         usersList.status === 200 && (await usersList.json()).users.length <= 25,
@@ -1495,7 +1663,7 @@ Deno.test({
       });
       await db.adminProfile.update({
         where: { id: profiles.OPERATOR.id },
-        data: { active: false },
+        data: { status: "DISABLED" },
       });
       assert(
         (await adminRequest("/me", "GET", "OPERATOR")).status === 403,
@@ -1503,7 +1671,7 @@ Deno.test({
       );
       await db.adminProfile.update({
         where: { id: profiles.OPERATOR.id },
-        data: { active: true },
+        data: { status: "ACTIVE" },
       });
       const send = (path: string, token?: string, status?: unknown) =>
         handler(

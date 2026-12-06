@@ -55,7 +55,7 @@ export const getAdminProfile = cache(async (): Promise<AdminProfile> => {
     {},
     await getAdminToken()
   );
-  if (!profile.active || !hasPermission(profile.role, "session"))
+  if (profile.status !== "ACTIVE" || !hasPermission(profile.role, "session"))
     throw new ApiError(403, "No tienes acceso administrativo");
   return profile;
 });

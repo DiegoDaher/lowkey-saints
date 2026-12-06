@@ -33,10 +33,10 @@ Acceso privado al backoffice con Supabase Auth, protección perimetral de rutas 
 | `images`        |   ✓   |          | Subir y descartar fotografías                  |
 | `restock`       |   ✓   |          | Panel de reposición y reintentos               |
 | `finances`      |   ✓   |          | Precios, costos y márgenes                     |
-| `roles`         |   ✓   |          | Usuarios y roles                               |
+| `roles`         |   ✓   |          | Usuarios: invitar, estados y roles             |
 | `health`        |   ✓   |          | Diagnóstico (`GET /v1/admin/health`)           |
 
-Nadie puede modificar sus propios permisos.
+Nadie puede modificar sus propios permisos. Solo los perfiles con `status = ACTIVE` usan sus permisos; `PENDING` y `DISABLED` reciben 403. La excepción es `invitation`, que ningún rol otorga: solo permite a un invitado pendiente llamar `POST /v1/admin/invitation/accept` (ver [Usuarios](./usuarios-y-perfil.md#flujo-de-invitación)).
 
 ## Seguridad en base de datos (RLS)
 
@@ -47,8 +47,9 @@ Nadie puede modificar sus propios permisos.
 
 `/140210/recuperar` solicita el correo → el enlace llega a `/140210/auth/confirm` (verificación PKCE o `token_hash`) → `/140210/restablecer` guarda la nueva contraseña. Ningún flujo acepta destinos enviados en el formulario o en `next`.
 
+- `/140210/auth/confirm` también acepta `type=invite` (ADM-06): confirma el correo, activa el perfil pendiente y lleva a `/140210/restablecer?invitacion=1`. Un enlace de invitación inválido o vencido redirige a `/140210/login?enlace=invitacion`.
 - El enlace debe abrirse **en el mismo navegador y perfil** donde se pidió: el código PKCE se valida con una cookie de esa solicitud.
-- La plantilla `supabase/templates/recovery.html` usa `{{ .SiteURL }}/140210/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`. **No se publica automáticamente**: hay que copiarla a _Authentication → Email Templates → Reset Password_ en cada entorno.
+- La plantilla `supabase/templates/recovery.html` usa `{{ .SiteURL }}/140210/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`. **No se publica automáticamente**: hay que copiarla a _Authentication → Email Templates → Reset Password_ en cada entorno. Lo mismo con `invite.html` en _Invite user_.
 
 ## Código
 
@@ -74,6 +75,6 @@ Nadie puede modificar sus propios permisos.
 
 - `tests/admin-access.test.ts`: matriz de permisos y rutas de API.
 - `tests/admin-auth.browser.spec.ts` y `tests/password-recovery.browser.spec.ts`: login, protección de rutas y recuperación con Auth simulado.
-- `tests/integration.ts`: RLS con roles reales de PostgreSQL, autorización del handler y cambios de rol o de estado activo.
+- `tests/integration.ts`: RLS con roles reales de PostgreSQL, autorización del handler, cambios de rol y de estado (`PENDING`, `ACTIVE`, `DISABLED`).
 
 Ver también: [Usuarios y Mi perfil](./usuarios-y-perfil.md) · [Informe de seguridad de APIs](../../seguridad-apis.md).

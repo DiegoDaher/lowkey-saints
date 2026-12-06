@@ -8,7 +8,8 @@ Estructura visual, navegación y componentes compartidos del panel. No cambia co
 
 - El layout raíz (`src/app/layout.tsx`) solo aporta fuentes y estilos globales.
 - `(store)` monta los proveedores de carrito y catálogo de la tienda; `(admin)` monta únicamente el entorno administrativo (`src/app/(admin)/layout.tsx`, `admin.css`).
-- `admin/(access)/layout.tsx` (login, recuperar, restablecer) reutiliza `StoreShell`: cabecera, navegación, pie y proveedores comerciales.
+- `admin/(access)/layout.tsx` (login, recuperar, restablecer) reutiliza `StoreShell`: cabecera, navegación, pie y proveedores comerciales. `.admin-access-content` también define los tokens `--admin-*`, para que `AuthForm` (tarjeta `.admin-auth`) use los mismos botones que el panel; «Olvidé mi contraseña» va bajo el campo de contraseña para que quede visible en móvil.
+- En pantallas de hasta 640 px, Inicio oculta el bloque de bienvenida (`.admin-welcome`) y muestra directo las tarjetas de sección.
 - `admin/(protected)/layout.tsx` valida la sesión con `requireAdmin()`, pasa el rol a `AdminNavigation` y muestra el enlace «Saltar al contenido» y el botón «Cerrar sesión».
 
 ## Navegación por rol
@@ -43,7 +44,7 @@ Ocultar una sección es solo presentación: cada página vuelve a exigir su perm
 | `AdminHeading`, `AdminLoading`  | `AdminFeedback.tsx`                | Encabezados de pantalla y estados de carga                                                                                |
 | `AdminConsole`                  | `AdminConsole.tsx`                 | Pantalla de Inicio: tarjetas de acceso a las secciones permitidas para el rol                                             |
 | `AdminModal`                    | `AdminModal.tsx`                   | Diálogo nativo: fondo inerte, scroll bloqueado, retorno de foco, Escape y confirmación de descarte dentro del mismo modal |
-| `AdminNavigation`               | `AdminNavigation.tsx`              | Menú lateral filtrado por rol                                                                                             |
+| `AdminNavigation`               | `AdminNavigation.tsx`              | Menú lateral filtrado por rol; en móvil, cajón que abre a la derecha (mismo lado que el botón «Menú»)                     |
 
 Todos viven en `src/components/admin/`.
 
@@ -66,17 +67,19 @@ Los formularios de alta y edición impiden escribir valores inválidos; la valid
 
 Los íconos son de `lucide-react`, siempre con `aria-hidden` y `strokeWidth` 1.75. Medidas: 16 px dentro de botones con texto, 18 px en botones solo ícono y 20–22 px para cerrar o navegar.
 
-| Acción                     | Ícono                        | Acción            | Ícono                        |
-| -------------------------- | ---------------------------- | ----------------- | ---------------------------- |
-| Editar                     | `Pencil`                     | Nuevo / Agregar   | `Plus`                       |
-| Variantes                  | `Layers`                     | Quitar / Eliminar | `Trash2`                     |
-| Archivar / Restaurar       | `Archive` / `ArchiveRestore` | Mover foto        | `ArrowLeft`                  |
-| Guardar / Guardar y cerrar | `Save` / `SaveAll`           | Paginación        | `ChevronLeft`/`ChevronRight` |
-| Descartar / Cancelar       | `Undo2` / `X`                | Confirmar pago    | `BadgeCheck`                 |
-| Reintentar / Recargar      | `RotateCw`                   | Marcar enviado    | `Truck`                      |
-| Buscar / Aplicar filtros   | `Search`                     | Cancelar pedido   | `Ban`                        |
-| Enlace de contraseña       | `KeyRound`                   | Historial         | `History`                    |
-| Alerta / error de pestaña  | `TriangleAlert`              | Crear usuario     | `UserPlus`                   |
+| Acción                     | Ícono                        | Acción              | Ícono                        |
+| -------------------------- | ---------------------------- | ------------------- | ---------------------------- |
+| Editar                     | `Pencil`                     | Nuevo / Agregar     | `Plus`                       |
+| Variantes                  | `Layers`                     | Quitar / Eliminar   | `Trash2`                     |
+| Archivar / Restaurar       | `Archive` / `ArchiveRestore` | Mover foto          | `ArrowLeft`                  |
+| Guardar / Guardar y cerrar | `Save` / `SaveAll`           | Paginación          | `ChevronLeft`/`ChevronRight` |
+| Descartar / Cancelar       | `Undo2` / `X`                | Confirmar pago      | `BadgeCheck`                 |
+| Reintentar / Recargar      | `RotateCw`                   | Marcar enviado      | `Truck`                      |
+| Buscar / Aplicar filtros   | `Search`                     | Cancelar pedido     | `Ban`                        |
+| Enlace de contraseña       | `KeyRound`                   | Historial           | `History`                    |
+| Alerta / error de pestaña  | `TriangleAlert`              | Invitar usuario     | `UserPlus`                   |
+| Reenviar invitación        | `MailPlus`                   | Desactivar cuenta   | `UserX`                      |
+| Reactivar cuenta           | `UserCheck`                  | Cancelar invitación | `Trash2`                     |
 
 Jerarquía:
 

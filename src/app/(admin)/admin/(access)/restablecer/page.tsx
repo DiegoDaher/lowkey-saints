@@ -1,7 +1,12 @@
 import AuthForm from "@/components/admin/AuthForm";
 import { supabaseServer } from "@/server/auth/supabase";
 import Link from "next/link";
-export default async function ResetPage() {
+export default async function ResetPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ invitacion?: string }>;
+}) {
+  const { invitacion } = await searchParams;
   const client = await supabaseServer();
   const {
     data: { user },
@@ -14,5 +19,5 @@ export default async function ResetPage() {
         <Link href="/140210/recuperar">Solicitar otro enlace</Link>
       </main>
     );
-  return <AuthForm mode="reset" />;
+  return <AuthForm mode="reset" invitation={Boolean(invitacion)} />;
 }

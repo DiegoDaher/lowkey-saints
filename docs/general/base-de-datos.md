@@ -93,6 +93,8 @@ La migración `202611180001_product_media` añade `ProductMediaAsset`, backfill 
 
 La migración `202612040001_product_image_color` añade `ProductImage.color` (texto opcional, nulo = foto general) con índice `(productId, color)` y un relleno aproximado desde el texto alternativo. El inventario la usa para mostrar la foto base de cada color.
 
+La migración `202612060001_admin_user_status` (ADM-06) reemplaza `AdminProfile.active` por `status` (enum `AdminUserStatus`: `PENDING`, `ACTIVE`, `DISABLED`) y añade `invitedAt` y `confirmedAt`, con índice `(status, createdAt, id)` para el filtro de Usuarios. Los perfiles activos pasan a `ACTIVE` y los inactivos a `DISABLED`, con `confirmedAt = createdAt`. El valor por defecto es `ACTIVE` para los scripts de arranque; las invitaciones guardan `PENDING` de forma explícita. Ver [Usuarios y perfil](../modulos/admin/usuarios-y-perfil.md#estados).
+
 ## Configuración financiera (ADM-05)
 
 Se mantienen `Product.salePrice` y `ProductCost.costPrice` como Decimal(10,2). La migración `202611200001_financial_settings` añade `FinancialSettings`, singleton con id=1, umbral Decimal(5,2) entre 0 y 100 (inicial 30), versión no negativa y updatedAt. RLS habilitado y forzado; sin acceso para anon/authenticated. Guardar costos incrementa Product.version; el panel actualiza precio y costo en una única transacción. No hay backfill de costos. Ver [ADM-05](../modulos/admin/finanzas.md).
