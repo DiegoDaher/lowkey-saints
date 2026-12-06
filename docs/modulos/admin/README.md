@@ -6,14 +6,14 @@ Entorno privado para operar la tienda: acceso con roles, catálogo y existencias
 
 ## Documentación del módulo
 
-| Funcionalidad                                         | Qué cubre                                                                  |
-| ----------------------------------------------------- | -------------------------------------------------------------------------- |
-| [Autenticación y acceso](./autenticacion-y-acceso.md) | Prefijo `/140210`, proxy, login y recuperación, roles y permisos, RLS      |
-| [Usuarios y Mi perfil](./usuarios-y-perfil.md)        | Alta de cuentas, roles, enlaces de contraseña, cambio de contraseña propia |
-| [Catálogo e inventario](./catalogo-e-inventario.md)   | Editor de productos y variantes, matriz de existencias por lotes           |
-| [Multimedia](./multimedia.md)                         | Carga de fotografías, Storage, ciclo de vida y limpieza de archivos        |
-| [Finanzas y márgenes](./finanzas.md)                  | Precio y costo, fórmulas de margen, KPIs, umbral de margen bajo            |
-| [Interfaz del panel](./interfaz-del-panel.md)         | Layouts, navegación por rol, componentes compartidos, accesibilidad        |
+| Funcionalidad                                         | Qué cubre                                                              |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Autenticación y acceso](./autenticacion-y-acceso.md) | Prefijo `/140210`, proxy, login y recuperación, roles y permisos, RLS  |
+| [Usuarios y Mi perfil](./usuarios-y-perfil.md)        | Invitaciones, estados de cuenta, roles, enlaces y cambio de contraseña |
+| [Catálogo e inventario](./catalogo-e-inventario.md)   | Editor de productos y variantes, matriz de existencias por lotes       |
+| [Multimedia](./multimedia.md)                         | Carga de fotografías, Storage, ciclo de vida y limpieza de archivos    |
+| [Finanzas y márgenes](./finanzas.md)                  | Precio y costo, fórmulas de margen, KPIs, umbral de margen bajo        |
+| [Interfaz del panel](./interfaz-del-panel.md)         | Layouts, navegación por rol, componentes compartidos, accesibilidad    |
 
 ## Rutas
 
@@ -42,15 +42,17 @@ src/app/(admin)/
   layout.tsx, admin.css                    # entorno administrativo
   admin/(access)/                          # login, recuperar, restablecer
   admin/(protected)/                       # layout protegido y páginas por sección
-  admin/auth/confirm/route.ts              # verificación del enlace de recuperación
+  admin/auth/confirm/route.ts              # verificación de enlaces de recuperación e invitación
   admin/sin-acceso/
 src/components/admin/                      # pantallas (…Workspace), editores, componentes Admin*
+src/modules/admin-users/                   # estados, tarjeta, invitación y filtro de Usuarios
 src/modules/inventory/
   application/actions.ts                   # Server Actions de catálogo, stock y finanzas
   domain/stock-draft.ts                    # validación del lote de existencias
 supabase/functions/_shared/
   admin-access.ts                          # roles, permisos y mapa ruta → permiso
-  admin-users.ts, password-policy.ts       # usuarios y contraseñas
+  admin-users/                             # invitaciones, estados y roles (domain, application, infra)
+  password-policy.ts                       # contraseñas
   service.ts, contracts.ts                 # lógica de negocio y contratos Zod
   financial-contracts.ts
   inventory/application/CalculateFinancialMarginsUseCase.ts
@@ -70,10 +72,11 @@ Next.js no se conecta a PostgreSQL: las páginas y Server Actions llaman a la Ed
 | ADM-03 | Catálogo y matriz de inventario                   | [Catálogo e inventario](./catalogo-e-inventario.md)                                        | Implementado; bloques por color con foto base (`ProductImage.color`)           |
 | ADM-04 | Carga múltiple de archivos                        | [Multimedia](./multimedia.md)                                                              | Implementado; limpieza desactivada por defecto (`MEDIA_CLEANUP_ENABLED=false`) |
 | ADM-05 | Contabilidad financiera y márgenes                | [Finanzas y márgenes](./finanzas.md)                                                       | Implementado                                                                   |
+| ADM-06 | Invitación por correo y estados de usuario        | [Usuarios](./usuarios-y-perfil.md#estados)                                                 | Implementado; plantilla `invite.html` manual por entorno                       |
 | —      | Dashboard, editores en modal, pantallas de acceso | [Interfaz del panel](./interfaz-del-panel.md)                                              | Implementado                                                                   |
 | —      | Validación de campos al escribir                  | [Interfaz del panel](./interfaz-del-panel.md#campos-de-formulario)                         | Implementado; límites en `fieldLimits`                                         |
 
-Fuera de alcance por ahora: registro público, MFA, `OrderFinancials` (se difiere hasta definir finanzas por pedido), ventas históricas, impuestos y utilidad neta.
+Fuera de alcance por ahora: registro público, login con teléfono, MFA, `OrderFinancials` (se difiere hasta definir finanzas por pedido), ventas históricas, impuestos y utilidad neta.
 
 ## Verificación del módulo
 
@@ -91,7 +94,7 @@ npm run build
 - `npm run test:browser` levanta sus propios servidores de Next.js y Auth simulado; no envía correos. Con carga concurrente, ejecutar en serie: `node node_modules/@playwright/test/cli.js test --config tests/playwright.config.ts --workers=1`.
 - `npm run test:integration` necesita PostgreSQL local en `127.0.0.1:55439` o `TEST_DATABASE_URL`. Crea y elimina una base desechable, aplica todas las migraciones y prueba RLS con roles reales. Nunca apunta a una base remota.
 
-Pruebas del módulo: `admin-access`, `admin-users`, `inventory`, `media`, `finances` (`*.test.ts`) y `admin-auth`, `admin-dashboard`, `admin-modals`, `admin-users`, `inventory`, `media`, `finances`, `password-recovery` (`*.browser.spec.ts`), en `tests/`.
+Pruebas del módulo: `admin-access`, `admin-users`, `admin-user-status`, `inventory`, `media`, `finances` (`*.test.ts`) y `admin-auth`, `admin-dashboard`, `admin-modals`, `admin-users`, `inventory`, `media`, `finances`, `password-recovery` (`*.browser.spec.ts`), en `tests/`.
 
 ## Despliegue
 

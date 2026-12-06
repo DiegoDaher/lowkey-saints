@@ -66,17 +66,19 @@ Los formularios de alta y edición impiden escribir valores inválidos; la valid
 
 Los íconos son de `lucide-react`, siempre con `aria-hidden` y `strokeWidth` 1.75. Medidas: 16 px dentro de botones con texto, 18 px en botones solo ícono y 20–22 px para cerrar o navegar.
 
-| Acción                     | Ícono                        | Acción            | Ícono                        |
-| -------------------------- | ---------------------------- | ----------------- | ---------------------------- |
-| Editar                     | `Pencil`                     | Nuevo / Agregar   | `Plus`                       |
-| Variantes                  | `Layers`                     | Quitar / Eliminar | `Trash2`                     |
-| Archivar / Restaurar       | `Archive` / `ArchiveRestore` | Mover foto        | `ArrowLeft`                  |
-| Guardar / Guardar y cerrar | `Save` / `SaveAll`           | Paginación        | `ChevronLeft`/`ChevronRight` |
-| Descartar / Cancelar       | `Undo2` / `X`                | Confirmar pago    | `BadgeCheck`                 |
-| Reintentar / Recargar      | `RotateCw`                   | Marcar enviado    | `Truck`                      |
-| Buscar / Aplicar filtros   | `Search`                     | Cancelar pedido   | `Ban`                        |
-| Enlace de contraseña       | `KeyRound`                   | Historial         | `History`                    |
-| Alerta / error de pestaña  | `TriangleAlert`              | Crear usuario     | `UserPlus`                   |
+| Acción                     | Ícono                        | Acción              | Ícono                        |
+| -------------------------- | ---------------------------- | ------------------- | ---------------------------- |
+| Editar                     | `Pencil`                     | Nuevo / Agregar     | `Plus`                       |
+| Variantes                  | `Layers`                     | Quitar / Eliminar   | `Trash2`                     |
+| Archivar / Restaurar       | `Archive` / `ArchiveRestore` | Mover foto          | `ArrowLeft`                  |
+| Guardar / Guardar y cerrar | `Save` / `SaveAll`           | Paginación          | `ChevronLeft`/`ChevronRight` |
+| Descartar / Cancelar       | `Undo2` / `X`                | Confirmar pago      | `BadgeCheck`                 |
+| Reintentar / Recargar      | `RotateCw`                   | Marcar enviado      | `Truck`                      |
+| Buscar / Aplicar filtros   | `Search`                     | Cancelar pedido     | `Ban`                        |
+| Enlace de contraseña       | `KeyRound`                   | Historial           | `History`                    |
+| Alerta / error de pestaña  | `TriangleAlert`              | Invitar usuario     | `UserPlus`                   |
+| Reenviar invitación        | `MailPlus`                   | Desactivar cuenta   | `UserX`                      |
+| Reactivar cuenta           | `UserCheck`                  | Cancelar invitación | `Trash2`                     |
 
 Jerarquía:
 
