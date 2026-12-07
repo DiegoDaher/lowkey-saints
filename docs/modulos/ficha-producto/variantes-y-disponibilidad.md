@@ -26,7 +26,8 @@ El stock se redondea hacia abajo y los valores negativos o no finitos cuentan co
 - Teclado con _roving tabindex_: ← → ↑ ↓, Inicio y Fin mueven la selección dentro del grupo.
 - Las variantes archivadas no se muestran. Las opciones agotadas se marcan con tachado o diagonal, no solo con color.
 - Si la combinación elegida no existe (por ejemplo, una talla que no hay en ese color), se conserva la nueva elección y se salta a la primera variante comprable con ese valor; si no hay ninguna, a la primera que exista.
-- La ficha empieza con la primera variante no archivada.
+- La ficha empieza con la primera variante no archivada **con existencias** (`initialVariantId`); si todas están agotadas, con la primera.
+- «Guía de tallas», junto a la etiqueta de talla (prop `sizeAside`), abre el acordeón de medidas y lo lleva a la vista. Solo aparece si el producto tiene medidas. Las flechas del grupo solo recorren las opciones (`button[aria-pressed]`), no ese enlace.
 
 `src/modules/catalog/ui/components/StockAlertBadge.tsx` muestra la etiqueta con un punto de color según el estado (`role="status"`, para que los lectores de pantalla anuncien el cambio).
 

@@ -47,6 +47,10 @@ Componentes compartidos por el drawer y `/bolsa` (`src/modules/orders/ui/compone
   - El «−» se deshabilita en 1 pieza en lugar de quitar la línea.
   - El total de línea se anuncia con un `sr-only`, no con `aria-label` en un `<p>`.
 - `HoldNotice.tsx`: minutos restantes (se refresca cada 15 s). Al vencer: «Tu selección ya no está apartada…».
+- `RemovedNotice.tsx`: al quitar una línea, «Quitaste <nombre> (<talla> / <color>)» con «Deshacer» durante 8 s. `CartProvider` guarda la línea y su posición; `restoreLine` la devuelve al mismo lugar sin reiniciar la retención.
+- `CartSuggestions.tsx` (`src/components/shop`): novedades disponibles que no están en la bolsa. El drawer vacío muestra «Te puede gustar»; `/bolsa`, «Completa el look».
+
+La línea guarda la foto del color elegido (`cartLineFor`: foto de ese color → general → primera).
 
 Los componentes compartidos de la tienda que no pertenecen a un módulo viven en `src/shared/ui`.
 
@@ -65,10 +69,13 @@ Los componentes compartidos de la tienda que no pertenecen a un módulo viven en
 
 `src/app/(store)/bolsa/page.tsx`, con el mismo encabezado que las páginas de ayuda (eyebrow y h1 en mayúsculas):
 
-- **Con artículos**: dos columnas desde `lg`. A la izquierda, el aviso de retención, las líneas y «← Seguir comprando». A la derecha, la tarjeta **Resumen** (fija con `sticky`) con subtotal y número de piezas, entrega «Se coordina por WhatsApp», total estimado y el formulario.
-- **Formulario**: etiquetas «Nombre» y «Teléfono» (las pruebas las buscan con `exact`), inputs en pastilla de 16 px en móvil (evita el zoom de iOS), `autocomplete="name"` y `autocomplete="tel"`. El `role="alert"` solo aparece cuando hay error.
-- **Vacía**: ícono `HoodieThinIcon`, «Tu bolsa está vacía.» y «Ver colección» → `/#catalogo`.
-- **Recibo**: número y estado del pedido, total confirmado, fecha límite de la reserva y «Continuar en WhatsApp».
+- **Con artículos**: dos columnas desde `lg`. A la izquierda, deshacer, aviso de retención, líneas, «← Seguir comprando» y «Completa el look». A la derecha, `OrderForm` (fijo con `sticky`): subtotal y piezas, entrega, total estimado y el formulario.
+- **Formulario** (`src/modules/orders/ui/components/OrderForm.tsx`): etiquetas «Nombre» y «Teléfono (WhatsApp)» con `htmlFor` (las pruebas las buscan con `exact`), inputs en pastilla de 16 px en móvil, `autocomplete="name"` y `"tel"`.
+  - Valida al enviar con `validateOrderForm` (`src/modules/orders/domain/order-form.ts`): nombre de 2 a 100 caracteres y teléfono de 10 a 15 dígitos (se aceptan espacios, guiones, paréntesis y `+`). Tras el primer intento revalida mientras se escribe.
+  - Errores por campo con `aria-invalid` y `aria-describedby`; el foco va al primer campo inválido. Un número de 10 dígitos se agrupa como «618 123 4567».
+  - Los errores de la API se traducen con `orderErrorMessage`: existencias insuficientes, producto no disponible, datos inválidos (400), demasiados intentos (429), sin conexión y un mensaje genérico. Nunca se muestran SKU ni textos técnicos.
+- **Recibo persistente** (`src/modules/orders/ui/last-order.ts`): al crear el pedido se guarda en `localStorage` (`lowkey-last-order`) y se vacía la bolsa. `OrderReceiptCard` muestra número, estado, total, fecha límite, los siguientes pasos, «Continuar en WhatsApp» y «Ocultar recibo». Sobrevive a recargas y se borra solo al vencer la reserva. Si el cliente vuelve a llenar la bolsa, un aviso arriba recuerda el pedido apartado.
+- **Vacía**: ícono, «Tu bolsa está vacía.», «Ver colección» → `/catalogo` y «Te puede gustar».
 
 ## Relación con el pedido
 
@@ -76,6 +83,8 @@ La bolsa no reserva stock. Al enviar el formulario de `/bolsa`, la API vuelve a 
 
 ## Pruebas
 
+- `tests/pdp-cart-ux.test.ts`: validación y formato del formulario, mensajes de error, foto por color en la línea y `restoreLine`.
+- `tests/shop.browser.spec.ts`: pedido con reintento idempotente, mensaje amigable y recibo que sobrevive a la recarga.
 - `tests/cart.test.ts`: `toCents`, subtotales exactos, unión y recorte de líneas, retención de 60 min, lectura segura y migración de `lowkey-cart`.
 - `tests/storefront.browser.spec.ts` → «quick view adds the selected size to the bag».
 - `tests/pdp-variants.browser.spec.ts`: el drawer se abre al agregar, edita cantidades en centavos y persiste al recargar; la retención vencida avisa sin vaciar la bolsa.

@@ -6,10 +6,10 @@ Convierte la bolsa en un pedido persistido con stock reservado y genera un enlac
 
 ## Flujo
 
-1. En `/bolsa` el comprador captura su nombre y teléfono y pulsa enviar. La bolsa vive en el navegador (ver [Bolsa y side-cart](../ficha-producto/bolsa-y-side-cart.md)).
+1. En `/bolsa` el comprador captura su nombre y teléfono y pulsa enviar. El formulario valida antes de llamar a la API (nombre de 2 a 100 caracteres, teléfono de 10 a 15 dígitos). La bolsa vive en el navegador (ver [Bolsa y side-cart](../ficha-producto/bolsa-y-side-cart.md)).
 2. El navegador genera una **clave de idempotencia** (`crypto.randomUUID()`) y la guarda en `localStorage` (`lowkey-pending-order`) junto con la firma del pedido. Si se reintenta con los mismos datos, se reutiliza la clave; si cambian, se genera una nueva.
-3. `POST /v1/orders` crea el pedido. Con éxito, la bolsa se vacía, se borra la clave pendiente y aparece **Continuar en WhatsApp**.
-4. Ante un error se conservan la bolsa y la clave para reintentar sin duplicar el pedido.
+3. `POST /v1/orders` crea el pedido. Con éxito, la bolsa se vacía, se borra la clave pendiente y aparece el recibo con **Continuar en WhatsApp**. El recibo se guarda en `localStorage` (`lowkey-last-order`) y sigue visible tras recargar hasta que vence la reserva.
+4. Ante un error se conservan la bolsa y la clave para reintentar sin duplicar el pedido. El mensaje se traduce a uno amigable (`orderErrorMessage`); los textos técnicos de la API, como los SKU, no llegan al comprador.
 
 ## Reglas de creación
 
