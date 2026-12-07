@@ -9,6 +9,8 @@ interface ProductCardProps {
   /** Omit for cards that only link to the product (e.g. "Completa el look"). */
   onQuickView?: (product: Product, trigger: HTMLButtonElement) => void;
   variant?: "default" | "compact";
+  /** First visible row: load the photo right away (it is usually the LCP). */
+  eager?: boolean;
 }
 
 const imageSizes = "(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw";
@@ -17,6 +19,7 @@ export function ProductCard({
   onQuickView,
   product,
   variant = "default",
+  eager = false,
 }: ProductCardProps) {
   const onSale = Boolean(
     product.compareAtPrice && product.compareAtPrice > product.price
@@ -45,6 +48,8 @@ export function ProductCard({
           <ProductImage
             alt={product.name}
             className="product-card__primary store-product-image object-contain"
+            fetchPriority={eager ? "high" : undefined}
+            loading={eager ? "eager" : undefined}
             sizes={imageSizes}
             src={product.images.primary}
           />

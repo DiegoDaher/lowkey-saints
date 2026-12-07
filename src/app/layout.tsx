@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteUrl } from "@/lib/site-url";
 import { Barlow_Condensed, Inter, Kaushan_Script } from "next/font/google";
 import "./globals.css";
 import "./store-interactions.css";
@@ -20,14 +21,6 @@ const kaushanScript = Kaushan_Script({
   weight: "400",
 });
 
-function siteUrl() {
-  try {
-    return new URL(process.env.SITE_URL || "http://localhost:3000");
-  } catch {
-    return new URL("http://localhost:3000");
-  }
-}
-
 const description =
   "Prendas esenciales y drops independientes. Descubre la colección más reciente de Lowkey Saints.";
 
@@ -41,12 +34,7 @@ export const metadata: Metadata = {
     siteName: "Lowkey Saints",
     title: "Lowkey Saints — Streetwear con propósito",
     description,
-    images: [
-      {
-        url: "/images/editorial/essentials-bone.webp",
-        alt: "Hoodie Essentials color hueso de Lowkey Saints",
-      },
-    ],
+    // The image comes from src/app/opengraph-image.tsx.
   },
   icons: {
     icon: [{ url: "/lowkey%20Saints%20Imagen.png", type: "image/png" }],

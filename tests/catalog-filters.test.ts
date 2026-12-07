@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { catalogQuery } from "../supabase/functions/_shared/contracts";
-import { GetCatalogFilteredUseCase } from "../supabase/functions/_shared/catalog/application/GetCatalogFilteredUseCase";
+import {
+  GetCatalogFilteredUseCase,
+  catalogFacetCategoriesWhere,
+  catalogFacets,
+  catalogFacetsWhere,
+} from "../supabase/functions/_shared/catalog/application/GetCatalogFilteredUseCase";
 import { catalogCardSelect } from "../supabase/functions/_shared/catalog/infra/PrismaCatalogRepository";
 
 test("catalogQuery validates and normalizes filters", () => {
@@ -66,4 +71,38 @@ test("card projection leaves out heavy and internal fields", () => {
     assert.ok(!keys.includes(k));
   assert.equal(catalogCardSelect.images.take, 2);
   assert.ok(!("sku" in catalogCardSelect.variants.select));
+});
+
+test("facets list each size and color once and match catalog visibility", () => {
+  // A category counts only if one of its products would show in the catalog.
+  assert.deepEqual(catalogFacetCategoriesWhere.products.some.product.variants, {
+    some: { isArchived: false, stock: { gt: 0 } },
+  });
+  assert.equal(
+    catalogFacetCategoriesWhere.products.some.product.isArchived,
+    false
+  );
+  assert.deepEqual(catalogFacetsWhere, {
+    isArchived: false,
+    stock: { gt: 0 },
+    product: { isArchived: false },
+  });
+  assert.deepEqual(
+    catalogFacets(
+      [
+        { size: "M", color: "Negro", colorHex: "#000000" },
+        { size: "L", color: "Negro", colorHex: "#000000" },
+        { size: "M", color: "Café", colorHex: "#70513e" },
+      ],
+      [{ name: "Tops", slug: "tops" }]
+    ),
+    {
+      categories: [{ name: "Tops", slug: "tops" }],
+      sizes: ["M", "L"],
+      colors: [
+        { name: "Negro", hex: "#000000" },
+        { name: "Café", hex: "#70513e" },
+      ],
+    }
+  );
 });

@@ -366,3 +366,55 @@ test.describe("restock form (LOG-04)", () => {
     expect(calls).toBe(0);
   });
 });
+
+test("gallery follows the chosen color and opens the viewer", async ({
+  page,
+}) => {
+  await page.goto(URL); // M / Negro
+  const thumbs = page.getByRole("button", { name: /^Ver imagen \d+$/ });
+  // Black photos first, then the general one; the white photo is left out.
+  await expect(thumbs).toHaveCount(3);
+  const main = page.getByRole("button", { name: "Ampliar imagen" });
+  await expect(main.getByRole("img")).toHaveAttribute(
+    "alt",
+    "Foto img-negro-1"
+  );
+
+  await thumbs.nth(1).click();
+  await expect(main.getByRole("img")).toHaveAttribute(
+    "alt",
+    "Foto img-negro-2"
+  );
+
+  // A new color starts its own gallery from the first photo.
+  await page.getByRole("button", { name: "Color Blanco" }).click();
+  await expect(thumbs).toHaveCount(2);
+  await expect(main.getByRole("img")).toHaveAttribute(
+    "alt",
+    "Foto img-blanco-1"
+  );
+
+  await main.click();
+  const viewer = page.getByRole("dialog", { name: "Imágenes del producto" });
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByText("1 / 2")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByText("2 / 2")).toBeVisible();
+  await viewer.getByRole("button", { name: "Acercar" }).click();
+  await expect(viewer.getByText("150%")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  await expect(main.getByRole("img")).toHaveAttribute(
+    "alt",
+    "Foto img-general"
+  );
+});
+
+test("size guide link opens the measurements table", async ({ page }) => {
+  await page.goto(URL);
+  const table = page.getByRole("table");
+  await expect(table).toBeHidden();
+  await page.getByRole("button", { name: "Guía de tallas" }).click();
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("rowheader", { name: "L" })).toBeVisible();
+});

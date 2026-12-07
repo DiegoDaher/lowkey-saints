@@ -56,18 +56,27 @@ export function cartLineFor(
     slug: string;
     name: string;
     salePrice: string;
-    images: { url: string }[];
+    images: { url: string; color?: string | null; position?: number }[];
   },
   variant: { id: string; size: string; color: string },
   available: number
 ): Omit<CartLine, "quantity"> {
+  // The bag shows the photo of the chosen color when the product has one.
+  const ordered = [...product.images].sort(
+    (a, b) => (a.position ?? 0) - (b.position ?? 0)
+  );
+  const image = (
+    ordered.find((im) => im.color === variant.color) ??
+    ordered.find((im) => !im.color) ??
+    ordered[0]
+  )?.url;
   return {
     variantId: variant.id,
     slug: product.slug,
     name: product.name,
     size: variant.size,
     color: variant.color,
-    image: product.images[0]?.url,
+    image,
     priceCents: toCents(product.salePrice),
     maxQuantity: available,
   };
@@ -111,6 +120,23 @@ export function setQuantity(
 
 export const removeLine = (state: CartState, variantId: string) =>
   setQuantity(state, variantId, 0);
+
+/**
+ * Undoes a removal: puts the line back where it was. The hold timestamp is the
+ * one from before the removal, so undoing does not extend the hold. If the
+ * variant was added again in the meantime, the state is left as is.
+ */
+export function restoreLine(
+  state: CartState,
+  line: CartLine,
+  index: number,
+  heldAt: number | null
+): CartState {
+  if (state.items.some((i) => i.variantId === line.variantId)) return state;
+  const items = [...state.items];
+  items.splice(Math.max(0, Math.min(index, items.length)), 0, line);
+  return { items, heldAt: state.heldAt ?? heldAt };
+}
 
 export function holdRemaining(heldAt: number | null, now: number): number {
   return heldAt === null ? 0 : Math.max(0, heldAt + HOLD_MS - now);

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import StoreAction from "@/components/ui/StoreAction";
-import { useCatalogFilters } from "@/components/catalog/CatalogFilterProvider";
+import { CATALOG_PATH } from "@/lib/catalog-url";
 
 export interface HeroImage {
   src: string;
@@ -23,7 +23,6 @@ export default function Hero({
   subtitle,
   title,
 }: HeroProps) {
-  const { resetFilters } = useCatalogFilters();
   return (
     <section id="inicio" aria-label={collection} className="store-hero">
       <div className="store-hero-inner">
@@ -32,9 +31,7 @@ export default function Hero({
           <h1 className="store-hero-title font-display">{title}</h1>
           <p className="store-hero-lead">{subtitle}</p>
           <div className="store-hero-action">
-            <StoreAction href="/#catalogo" onNavigate={resetFilters}>
-              VER COLECCIÓN
-            </StoreAction>
+            <StoreAction href={CATALOG_PATH}>VER COLECCIÓN</StoreAction>
           </div>
           <p className="store-hero-note">
             Alo / Essentials / Tu propia frecuencia

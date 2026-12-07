@@ -1,5 +1,5 @@
 "use client";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { checkStock } from "@/modules/inventory/application/CheckStockUseCase";
 
 type Variant = {
@@ -18,7 +18,9 @@ const KEYS = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"];
 function onGroupKeyDown(e: KeyboardEvent<HTMLDivElement>) {
   if (!KEYS.includes(e.key)) return;
   const items = [
-    ...e.currentTarget.querySelectorAll<HTMLButtonElement>("button"),
+    ...e.currentTarget.querySelectorAll<HTMLButtonElement>(
+      "button[aria-pressed]"
+    ),
   ];
   const i = items.indexOf(document.activeElement as HTMLButtonElement);
   if (i < 0) return;
@@ -38,10 +40,13 @@ export default function VariantSelector({
   variants: all,
   selectedId,
   onSelect,
+  sizeAside,
 }: {
   variants: Variant[];
   selectedId: string;
   onSelect: (id: string) => void;
+  /** Shown at the end of the size label row, e.g. a size-guide link. */
+  sizeAside?: ReactNode;
 }) {
   const variants = all.filter((v) => !v.isArchived);
   const current = variants.find((v) => v.id === selectedId);
@@ -79,17 +84,20 @@ export default function VariantSelector({
         aria-labelledby="variant-size-label"
         onKeyDown={onGroupKeyDown}
       >
-        <p
-          id="variant-size-label"
-          className="mb-2 text-xs font-semibold tracking-[0.1em] uppercase"
-        >
-          Talla
-          {current && (
-            <span className="text-muted ml-2 font-normal tracking-normal normal-case">
-              {current.size}
-            </span>
-          )}
-        </p>
+        <div className="mb-2 flex items-center justify-between gap-4">
+          <p
+            id="variant-size-label"
+            className="text-xs font-semibold tracking-[0.1em] uppercase"
+          >
+            Talla
+            {current && (
+              <span className="text-muted ml-2 font-normal tracking-normal normal-case">
+                {current.size}
+              </span>
+            )}
+          </p>
+          {sizeAside}
+        </div>
         <div className="-mx-1 flex flex-wrap gap-2 p-1">
           {unique(variants.map((v) => v.size)).map((size) => {
             const out = isOut("size", size);

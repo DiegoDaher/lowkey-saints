@@ -50,7 +50,12 @@ import {
   usersQuery,
 } from "../_shared/contracts.ts";
 import { retryEligibility } from "../_shared/restock/domain/NotificationDeliveryPolicy.ts";
-import { GetCatalogFilteredUseCase } from "../_shared/catalog/application/GetCatalogFilteredUseCase.ts";
+import {
+  GetCatalogFilteredUseCase,
+  catalogFacetCategoriesWhere,
+  catalogFacets,
+  catalogFacetsWhere,
+} from "../_shared/catalog/application/GetCatalogFilteredUseCase.ts";
 import { PrismaCatalogRepository } from "../_shared/catalog/infra/PrismaCatalogRepository.ts";
 import { Prisma } from "../_shared/generated/prisma/client.ts";
 import {
@@ -230,6 +235,22 @@ export function createApiHandler(
       }
       if (route === "/v1/categories" && method === "GET")
         return json(await db.category.findMany({ orderBy: { name: "asc" } }));
+      if (route === "/v1/catalog/facets" && method === "GET")
+        return json(
+          catalogFacets(
+            await db.productVariant.findMany({
+              where: catalogFacetsWhere,
+              select: { size: true, color: true, colorHex: true },
+              distinct: ["size", "color"],
+              orderBy: [{ color: "asc" }, { size: "asc" }],
+            }),
+            await db.category.findMany({
+              where: catalogFacetCategoriesWhere,
+              select: { name: true, slug: true },
+              orderBy: { name: "asc" },
+            })
+          )
+        );
       if (route === "/v1/products" && method === "GET") {
         const filters = catalogQuery.parse({
           page: url.searchParams.get("page") ?? undefined,

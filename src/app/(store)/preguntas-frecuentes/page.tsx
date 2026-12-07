@@ -25,7 +25,7 @@ const faqs: { group: string; items: { q: string; a: ReactNode }[] }[] = [
         a: (
           <ol className="list-decimal space-y-2 pl-5">
             <li>
-              Date una vuelta por el <A href="/#catalogo">catálogo</A> y filtra
+              Date una vuelta por el <A href="/catalogo">catálogo</A> y filtra
               por categoría, talla, color o precio.
             </li>
             <li>Entra a la prenda que te guste y elige tu talla y color.</li>

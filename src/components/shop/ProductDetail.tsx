@@ -1,5 +1,12 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import Link from "next/link";
 import { ChevronDown, Clock, MapPin, MessageCircle, Ruler } from "lucide-react";
 import ProductImage from "@/components/catalog/ProductImage";
@@ -15,8 +22,13 @@ import VariantSelector from "@/modules/catalog/ui/components/VariantSelector";
 import StockAlertBadge from "@/modules/catalog/ui/components/StockAlertBadge";
 import { checkStock } from "@/modules/inventory/application/CheckStockUseCase";
 import RestockForm from "@/modules/restock/ui/RestockForm";
-import { useCatalogFilters } from "@/components/catalog/CatalogFilterProvider";
+import { CATALOG_PATH, catalogHref } from "@/lib/catalog-url";
 import { PICKUP_POINTS } from "@/lib/store-contact";
+import {
+  colorGallery,
+  initialVariantId,
+} from "@/modules/catalog/domain/variant-gallery";
+import { swipeDirection, wrapIndex } from "./zoom";
 
 const pickupList = new Intl.ListFormat("es", { type: "disjunction" }).format(
   PICKUP_POINTS.map((point) => point.name)
@@ -28,19 +40,31 @@ export default function ProductDetail({
   product: CatalogProduct;
 }) {
   const variants = p.variants.filter((x) => !x.isArchived);
-  const [variantId, setVariant] = useState(variants[0]?.id || "");
-  const [image, setImage] = useState(0);
+  const [variantId, setVariant] = useState(() => initialVariantId(variants));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [ctaVisible, setCtaVisible] = useState(true);
   const ctaRef = useRef<HTMLDivElement>(null);
+  const selectorRef = useRef<HTMLDivElement>(null);
+  const sizeGuideRef = useRef<HTMLDetailsElement>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
   const cart = useCart();
-  const { resetFilters, setCategory } = useCatalogFilters();
   const v = variants.find((v) => v.id === variantId);
+  // Photos of the chosen color first. The index belongs to a color, so
+  // switching colors starts that color's gallery from its first photo.
+  const gallery = colorGallery(p.images, v?.color);
+  const [view, setView] = useState({ color: v?.color, index: 0 });
+  const image =
+    view.color === v?.color ? Math.min(view.index, gallery.length - 1) : 0;
+  const shown = gallery[image];
+  const setImage = (index: number) =>
+    setView({ color: v?.color, index: wrapIndex(index, gallery.length) });
   const inCart = cart.items.find((i) => i.variantId === v?.id)?.quantity ?? 0;
   const stock = checkStock(v, 1, inCart);
   const purchasable = Boolean(v && stock.reason !== "out_of_stock");
   const category = p.categories[0]?.category.name;
+  const categorySlug = p.categories[0]?.category.slug;
   const price = formatCents(toCents(p.salePrice));
 
   // The mobile buy bar shows while the main button is off screen. The bottom
@@ -54,7 +78,43 @@ export default function ProductDetail({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [purchasable]);
+  }, []);
+
+  function onMediaPointerDown(event: PointerEvent<HTMLButtonElement>) {
+    swipeStart.current = { x: event.clientX, y: event.clientY };
+    swiped.current = false;
+  }
+
+  function onMediaPointerUp(event: PointerEvent<HTMLButtonElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || gallery.length < 2) return;
+    const direction = swipeDirection(
+      event.clientX - start.x,
+      event.clientY - start.y
+    );
+    if (!direction) return;
+    swiped.current = true; // the click that follows must not open the viewer
+    setImage(image + direction);
+  }
+
+  function openSizeGuide() {
+    const guide = sizeGuideRef.current;
+    if (!guide) return;
+    guide.open = true;
+    guide.scrollIntoView({ behavior: "smooth", block: "start" });
+    guide.querySelector("summary")?.focus({ preventScroll: true });
+  }
+
+  function chooseAnotherSize() {
+    selectorRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+    selectorRef.current
+      ?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+  }
 
   function addToCart() {
     if (!v || !checkStock(v, 1, inCart).canPurchase) return;
@@ -69,8 +129,7 @@ export default function ProductDetail({
           <li>
             <Link
               className="store-link inline-flex min-h-11 items-center"
-              href="/#catalogo"
-              onNavigate={resetFilters}
+              href={CATALOG_PATH}
             >
               Catálogo
             </Link>
@@ -81,8 +140,9 @@ export default function ProductDetail({
               <li>
                 <Link
                   className="store-link inline-flex min-h-11 items-center"
-                  href="/#catalogo"
-                  onNavigate={() => setCategory(category)}
+                  href={catalogHref({
+                    category: categorySlug || category,
+                  })}
                 >
                   {category}
                 </Link>
@@ -98,32 +158,50 @@ export default function ProductDetail({
 
       <div className="mt-4 grid gap-8 md:grid-cols-2 md:gap-12 lg:mt-6">
         <div className="min-w-0 md:sticky md:top-28 md:self-start">
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="store-card-media relative aspect-[4/5] w-full cursor-zoom-in overflow-hidden bg-[#fffcf7] transition-opacity hover:opacity-90"
-            aria-label="Ampliar imagen"
-          >
-            <ProductImage
-              unoptimized
-              className="object-contain"
-              sizes="(max-width: 767px) 100vw, 50vw"
-              src={p.images[image]?.url || "/images/hero-editorial.svg"}
-              alt={p.images[image]?.alt || p.name}
-            />
-          </button>
-          {p.images.length > 1 && (
+          <div className="relative">
+            <button
+              onClick={() => {
+                if (swiped.current) swiped.current = false;
+                else setIsModalOpen(true);
+              }}
+              onPointerCancel={() => (swipeStart.current = null)}
+              onPointerDown={onMediaPointerDown}
+              onPointerUp={onMediaPointerUp}
+              className="store-card-media relative aspect-[4/5] w-full cursor-zoom-in touch-pan-y overflow-hidden bg-[var(--store-surface)] transition-opacity select-none hover:opacity-90"
+              aria-label="Ampliar imagen"
+            >
+              <ProductImage
+                draggable={false}
+                fetchPriority="high"
+                loading="eager"
+                className="object-contain"
+                sizes="(max-width: 767px) 100vw, 50vw"
+                src={shown?.url || "/images/hero-editorial.svg"}
+                alt={shown?.alt || p.name}
+              />
+            </button>
+            {gallery.length > 1 && (
+              <p
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white tabular-nums md:hidden"
+              >
+                {image + 1} / {gallery.length}
+              </p>
+            )}
+          </div>
+          {gallery.length > 1 && (
             <div className="mt-3 flex gap-2 overflow-x-auto p-1">
-              {p.images.map((im, i) => (
+              {gallery.map((im, i) => (
                 <button
                   aria-label={"Ver imagen " + (i + 1)}
                   aria-pressed={image === i}
                   key={im.id}
                   onClick={() => setImage(i)}
-                  className="store-choice border-line relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border bg-[#fffcf7]"
+                  className="store-choice border-line relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border bg-[var(--store-surface)]"
                 >
                   <ProductImage
-                    unoptimized
                     className="object-contain"
+                    loading="eager"
                     sizes="64px"
                     src={im.url}
                     alt={im.alt}
@@ -151,61 +229,78 @@ export default function ProductDetail({
           {p.description && (
             <p className="text-muted leading-7">{p.description}</p>
           )}
-          <VariantSelector
-            variants={variants}
-            selectedId={variantId}
-            onSelect={(id) => {
-              setVariant(id);
-              setMessage("");
-            }}
-          />
+          <div ref={selectorRef}>
+            <VariantSelector
+              variants={variants}
+              selectedId={variantId}
+              onSelect={(id) => {
+                setVariant(id);
+                setMessage("");
+              }}
+              sizeAside={
+                p.measurements.length > 0 && (
+                  <button
+                    className="store-link text-muted inline-flex min-h-11 items-center gap-1.5 text-xs font-medium"
+                    onClick={openSizeGuide}
+                    type="button"
+                  >
+                    <Ruler aria-hidden="true" size={15} strokeWidth={1.6} />
+                    Guía de tallas
+                  </button>
+                )
+              }
+            />
+          </div>
           {v && <StockAlertBadge stock={stock} />}
-          {v && purchasable ? (
-            <div className="space-y-2">
-              <div
-                ref={ctaRef}
-                className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-5"
-              >
+          <div className="space-y-4" ref={ctaRef}>
+            {v && purchasable ? (
+              <div className="space-y-2">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-5">
+                  <StoreAction
+                    className="w-full sm:w-auto"
+                    disabled={!stock.canPurchase}
+                    onClick={addToCart}
+                  >
+                    Agregar a la bolsa
+                  </StoreAction>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    className="store-link inline-flex min-h-11 items-center self-center sm:self-auto"
+                    onClick={cart.openCart}
+                  >
+                    Ver bolsa
+                  </button>
+                </div>
+                {inCart > 0 && (
+                  <p className="text-muted text-sm">
+                    Ya tienes {inCart} {inCart === 1 ? "pieza" : "piezas"} de
+                    esta variante en tu bolsa.
+                  </p>
+                )}
+              </div>
+            ) : v ? (
+              <>
                 <StoreAction
                   className="w-full sm:w-auto"
-                  disabled={!stock.canPurchase}
-                  onClick={addToCart}
+                  disabled
+                  aria-disabled
                 >
                   Agregar a la bolsa
                 </StoreAction>
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  className="store-link inline-flex min-h-11 items-center self-center sm:self-auto"
-                  onClick={cart.openCart}
-                >
-                  Ver bolsa
-                </button>
-              </div>
-              {inCart > 0 && (
+                <RestockForm
+                  key={v.id}
+                  variantId={v.id}
+                  variantLabel={`talla ${v.size} en ${v.color}`}
+                />
                 <p className="text-muted text-sm">
-                  Ya tienes {inCart} {inCart === 1 ? "pieza" : "piezas"} de esta
-                  variante en tu bolsa.
+                  Selecciona otra talla o color para ver su disponibilidad.
                 </p>
-              )}
-            </div>
-          ) : v ? (
-            <>
-              <StoreAction className="w-full sm:w-auto" disabled aria-disabled>
-                Agregar a la bolsa
-              </StoreAction>
-              <RestockForm
-                key={v.id}
-                variantId={v.id}
-                variantLabel={`talla ${v.size} en ${v.color}`}
-              />
-              <p className="text-muted text-sm">
-                Selecciona otra talla o color para ver su disponibilidad.
-              </p>
-            </>
-          ) : (
-            <p className="text-muted">No hay variantes disponibles.</p>
-          )}
+              </>
+            ) : (
+              <p className="text-muted">No hay variantes disponibles.</p>
+            )}
+          </div>
           <p
             className="store-status text-sm font-medium empty:hidden"
             role="status"
@@ -213,7 +308,7 @@ export default function ProductDetail({
             {message}
           </p>
 
-          <ul className="border-line grid gap-4 rounded-2xl border bg-[#fffcf7] p-4 text-sm leading-6 sm:p-5">
+          <ul className="border-line grid gap-4 rounded-2xl border bg-[var(--store-surface)] p-4 text-sm leading-6 sm:p-5">
             <li className="flex gap-3">
               <MapPin
                 aria-hidden="true"
@@ -280,6 +375,7 @@ export default function ProductDetail({
             )}
             {p.measurements.length > 0 && (
               <Disclosure
+                detailsRef={sizeGuideRef}
                 icon={<Ruler aria-hidden="true" size={18} strokeWidth={1.6} />}
                 title="Guía de tallas · cm"
               >
@@ -349,31 +445,41 @@ export default function ProductDetail({
 
       {/* Visual shortcut for touch screens. The main button above stays the
           accessible control, so this copy is hidden from assistive tech. */}
-      {purchasable && !ctaVisible && (
+      {v && !ctaVisible && (
         <div aria-hidden="true" className="store-buy-bar md:hidden">
           <div className="min-w-0 flex-1">
             <p className="font-display truncate text-base leading-5 font-semibold uppercase">
               {p.name}
             </p>
             <p className="text-muted text-sm tabular-nums">
-              {price}
-              {v && ` · ${v.size} · ${v.color}`}
+              {purchasable ? price : "Agotado"} · {v.size} · {v.color}
             </p>
           </div>
-          <StoreAction
-            className="shrink-0"
-            disabled={!stock.canPurchase}
-            onClick={addToCart}
-            tabIndex={-1}
-          >
-            Agregar
-          </StoreAction>
+          {purchasable ? (
+            <StoreAction
+              className="shrink-0"
+              disabled={!stock.canPurchase}
+              onClick={addToCart}
+              tabIndex={-1}
+            >
+              Agregar
+            </StoreAction>
+          ) : (
+            <StoreAction
+              className="shrink-0"
+              onClick={chooseAnotherSize}
+              tabIndex={-1}
+              variant="secondary"
+            >
+              Elegir otra
+            </StoreAction>
+          )}
         </div>
       )}
 
       <ProductImageModal
         isOpen={isModalOpen}
-        images={p.images}
+        images={gallery}
         currentIndex={image}
         onClose={() => setIsModalOpen(false)}
         onImageChange={setImage}
@@ -385,14 +491,19 @@ export default function ProductDetail({
 function Disclosure({
   title,
   icon,
+  detailsRef,
   children,
 }: {
   title: string;
   icon?: ReactNode;
+  detailsRef?: RefObject<HTMLDetailsElement | null>;
   children: ReactNode;
 }) {
   return (
-    <details className="store-disclosure border-line border-b">
+    <details
+      className="store-disclosure border-line scroll-mt-28 border-b"
+      ref={detailsRef}
+    >
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
         <h2 className="font-display flex items-center gap-2 text-lg font-semibold tracking-[0.06em] uppercase">
           {icon}

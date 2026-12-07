@@ -7,6 +7,9 @@ import { HoodieThinIcon } from "@/components/icons/PhosphorThin";
 import StoreAction from "@/components/ui/StoreAction";
 import type { Product } from "@/types/product";
 
+/** Cards in the first row at the widest layout (4 columns). */
+const EAGER_CARDS = 4;
+
 interface ProductGridProps {
   products: Product[];
   /** When filters caused the empty result, offers a way back to everything. */
@@ -54,8 +57,9 @@ export default function ProductGrid({
   return (
     <>
       <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:mt-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-12">
-        {products.map((product) => (
+        {products.map((product, index) => (
           <ProductCard
+            eager={index < EAGER_CARDS}
             key={product.id}
             onQuickView={openQuickView}
             product={product}

@@ -3,18 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import StoreAction from "@/components/ui/StoreAction";
-import type {
-  CatalogFilters,
-  ProductCategory,
-} from "@/components/catalog/CatalogFilterProvider";
-import type { Product } from "@/types/product";
+import type { StoreCategory } from "@/components/catalog/useCategories";
+import {
+  emptyFilters,
+  sortSizes,
+  type CatalogFilters,
+} from "@/lib/catalog-url";
 
 interface CatalogFilterDialogProps {
-  categories: ProductCategory[];
+  categories: StoreCategory[];
+  /** Opciones de color; las elegidas siempre se muestran aunque falten aquí. */
+  colors: { name: string; hex: string }[];
   filters: CatalogFilters;
   onApply: (filters: CatalogFilters) => void;
   onClose: () => void;
-  products: Product[];
+  /** Opciones de talla; las elegidas siempre se muestran aunque falten aquí. */
+  sizes: string[];
 }
 
 function toggleValue(values: string[], value: string) {
@@ -25,24 +29,22 @@ function toggleValue(values: string[], value: string) {
 
 export default function CatalogFilterDialog({
   categories,
+  colors,
   filters,
   onApply,
   onClose,
-  products,
+  sizes,
 }: CatalogFilterDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [draftFilters, setDraftFilters] = useState(filters);
   const [priceError, setPriceError] = useState("");
-  const availableSizes = Array.from(
-    new Set(products.flatMap((product) => product.sizes ?? []))
-  ).sort((first, second) => first.localeCompare(second, "es"));
-  const availableColors = Array.from(
-    new Map(
-      products.flatMap((product) =>
-        (product.colors ?? []).map((color) => [color.name, color] as const)
-      )
-    ).values()
-  );
+  const availableSizes = sortSizes([...sizes, ...filters.sizes]);
+  const availableColors = [
+    ...colors,
+    ...filters.colors
+      .filter((name) => !colors.some((color) => color.name === name))
+      .map((name) => ({ name, hex: "transparent" })),
+  ];
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -129,21 +131,23 @@ export default function CatalogFilterDialog({
           <select
             className="store-field store-select min-h-11 w-full text-sm"
             id="filter-category"
-            onChange={(event) => {
-              const category = categories.find(
-                (option) => option === event.target.value
-              );
-              if (category) {
-                setDraftFilters({ ...draftFilters, category });
-              }
-            }}
+            onChange={(event) =>
+              setDraftFilters({ ...draftFilters, category: event.target.value })
+            }
             value={draftFilters.category}
           >
+            <option value="">Todas</option>
             {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
+              <option key={category.slug} value={category.slug}>
+                {category.name}
               </option>
             ))}
+            {draftFilters.category &&
+              !categories.some((c) => c.slug === draftFilters.category) && (
+                <option value={draftFilters.category}>
+                  {draftFilters.category}
+                </option>
+              )}
           </select>
         </div>
 
@@ -267,13 +271,7 @@ export default function CatalogFilterDialog({
           variant="secondary"
           className="flex-1 px-3"
           onClick={() => {
-            setDraftFilters({
-              category: "Todas",
-              minPrice: "",
-              maxPrice: "",
-              sizes: [],
-              colors: [],
-            });
+            setDraftFilters({ ...emptyFilters });
             setPriceError("");
           }}
           type="button"

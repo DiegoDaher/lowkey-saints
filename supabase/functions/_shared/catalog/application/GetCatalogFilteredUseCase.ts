@@ -52,6 +52,53 @@ export function catalogOrderBy(
   return [{ createdAt: "desc" }, { id: "asc" }];
 }
 
+/**
+ * Variants that feed the catalog's size and color filter options: the same
+ * rule as the catalog itself (active variant with stock on an active product),
+ * so every option leads to at least one product.
+ */
+export const catalogFacetsWhere = {
+  isArchived: false,
+  stock: { gt: 0 },
+  product: { isArchived: false },
+} satisfies Prisma.ProductVariantWhereInput;
+
+/** Categories with at least one product the catalog would show. */
+export const catalogFacetCategoriesWhere = {
+  products: {
+    some: {
+      product: catalogWhere({
+        page: 1,
+        sizes: [],
+        colors: [],
+        sort: "recientes",
+      }),
+    },
+  },
+} satisfies Prisma.CategoryWhereInput;
+
+export interface CatalogFacets {
+  sizes: string[];
+  colors: { name: string; hex: string }[];
+  categories: { name: string; slug: string }[];
+}
+
+/** Distinct sizes and colors (first hex seen wins), in input order, plus the categories that have products. */
+export function catalogFacets(
+  rows: readonly { size: string; color: string; colorHex: string }[],
+  categories: readonly { name: string; slug: string }[] = []
+): CatalogFacets {
+  return {
+    categories: categories.map(({ name, slug }) => ({ name, slug })),
+    sizes: [...new Set(rows.map((r) => r.size))],
+    colors: [
+      ...new Map(
+        rows.map((r) => [r.color, { name: r.color, hex: r.colorHex }])
+      ).values(),
+    ],
+  };
+}
+
 export class GetCatalogFilteredUseCase<T> {
   constructor(private readonly repository: ICatalogRepository<T>) {}
   async execute(filters: CatalogFilters): Promise<CatalogPage<T>> {

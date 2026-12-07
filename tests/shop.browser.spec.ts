@@ -67,7 +67,7 @@ for (const retry of [false, true]) {
           orderNumber: 42,
           status: "PENDING_PAYMENT",
           totalAmount: "100.25",
-          expiresAt: "2026-10-16T12:00:00Z",
+          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
           whatsappUrl: "https://wa.me/525555555555?text=Pedido%2042",
         };
       }
@@ -76,7 +76,7 @@ for (const retry of [false, true]) {
         headers: { "Access-Control-Allow-Origin": "*" },
       });
     });
-    await page.goto("/");
+    await page.goto("/catalogo");
     await expect(
       page.getByRole("heading", { name: "Camiseta de prueba" })
     ).toBeVisible();
@@ -108,18 +108,21 @@ for (const retry of [false, true]) {
     );
     await drawer.getByRole("link", { name: "Finalizar pedido" }).click();
     await expect(page).toHaveURL(/\/bolsa$/);
+    const bagList = page.getByRole("list", { name: "Artículos en tu bolsa" });
     await expect(drawer).toBeHidden();
-    await expect(page.getByText("Camiseta de prueba")).toBeVisible();
+    await expect(bagList.getByText("Camiseta de prueba")).toBeVisible();
     await page.reload();
-    await expect(page.getByText("Camiseta de prueba")).toBeVisible();
+    await expect(bagList.getByText("Camiseta de prueba")).toBeVisible();
     await page.getByLabel("Nombre", { exact: true }).fill("Cliente de prueba");
-    await page.getByLabel("Teléfono", { exact: true }).fill("5555555555");
+    await page
+      .getByLabel("Teléfono (WhatsApp)", { exact: true })
+      .fill("5555555555");
     await page
       .getByRole("button", { name: "Crear pedido", exact: true })
       .click();
     if (retry) {
       await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-        "Intenta de nuevo"
+        "No pudimos crear tu pedido. Inténtalo de nuevo en unos minutos."
       );
       expect(
         await page.evaluate(
@@ -152,6 +155,11 @@ for (const retry of [false, true]) {
       await page.evaluate(() => localStorage.getItem("lowkey-pending-order"))
     ).toBeNull();
     expect(orderAttempts).toBe(retry ? 2 : 1);
+    // The receipt survives a reload until the hold expires.
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: /Pedido #42/ })
+    ).toBeVisible();
     await page.screenshot({
       path: `test-results/checkout-${retry}.png`,
       fullPage: true,

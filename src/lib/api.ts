@@ -25,7 +25,8 @@ export async function api<T>(
   const response = await fetch(base + "/functions/v1/api/v1" + path, {
     ...options,
     headers,
-    cache: "no-store",
+    // Fresh by default; a caller that sets `next.revalidate` opts into the cache.
+    cache: options.cache ?? (options.next ? undefined : "no-store"),
   });
   const value = await response
     .json()

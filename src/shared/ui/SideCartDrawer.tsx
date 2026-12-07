@@ -6,6 +6,9 @@ import StoreAction from "@/components/ui/StoreAction";
 import { formatCents } from "@/lib/format-price";
 import CartItemRow from "@/modules/orders/ui/components/CartItemRow";
 import HoldNotice from "@/modules/orders/ui/components/HoldNotice";
+import RemovedNotice from "@/modules/orders/ui/components/RemovedNotice";
+import CartSuggestions from "@/components/shop/CartSuggestions";
+import { HoodieThinIcon } from "@/components/icons/PhosphorThin";
 
 /** Global side-cart. Mounted once in the storefront shell. */
 export default function SideCartDrawer() {
@@ -70,7 +73,8 @@ export default function SideCartDrawer() {
           {cart.items.length ? (
             <>
               <div className="flex-1 overflow-y-auto overscroll-contain px-5">
-                <div className="pt-4">
+                <div className="space-y-3 pt-4">
+                  <RemovedNotice />
                   <HoldNotice heldAt={cart.heldAt} />
                 </div>
                 <ul aria-label="Artículos en tu bolsa">
@@ -112,11 +116,27 @@ export default function SideCartDrawer() {
               </div>
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
-              <p>Tu bolsa está vacía.</p>
-              <StoreAction href="/#catalogo" onNavigate={closeCart}>
-                Ver catálogo
-              </StoreAction>
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-6">
+              <RemovedNotice />
+              <div className="flex flex-col items-center gap-3 py-6 text-center">
+                <HoodieThinIcon className="text-muted opacity-50" size={48} />
+                <p className="font-display text-2xl font-bold uppercase">
+                  Tu bolsa está vacía.
+                </p>
+                <p className="text-muted max-w-xs text-sm leading-6">
+                  Agrega tus piezas favoritas; te las apartamos al crear tu
+                  pedido.
+                </p>
+                <StoreAction href="/catalogo" onNavigate={closeCart}>
+                  Ver catálogo
+                </StoreAction>
+              </div>
+              <CartSuggestions
+                className="border-line border-t pt-6"
+                limit={4}
+                onNavigate={closeCart}
+                title="Te puede gustar"
+              />
             </div>
           )}
         </div>

@@ -57,7 +57,7 @@ export default async function Page({ params }: Props) {
         <p role="alert">{error || "Inténtalo de nuevo en unos minutos."}</p>
       }
     >
-      <StoreAction href="/#catalogo">Volver al catálogo</StoreAction>
+      <StoreAction href="/catalogo">Volver al catálogo</StoreAction>
     </InfoPage>
   );
 }

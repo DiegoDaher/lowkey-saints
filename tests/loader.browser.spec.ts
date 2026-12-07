@@ -16,7 +16,7 @@ for (const width of [375, 1440]) {
     await page.route("**/functions/v1/api/v1/categories", (route) =>
       route.fulfill({ json: [] })
     );
-    await page.goto("/");
+    await page.goto("/catalogo");
     const skeleton = page.locator(".catalog-skeleton-grid");
     await expect(skeleton).toHaveAttribute("role", "status");
     await expect(skeleton).toHaveText("Cargando productos…");

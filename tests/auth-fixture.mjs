@@ -474,6 +474,19 @@ createServer(async (req, res) => {
     email
   ) {
     res.end(JSON.stringify({ items: [] }));
+  } else if (req.url === "/functions/v1/api/v1/catalog/facets") {
+    // Read by the store layout on the server for the header categories; the
+    // storefront spec mocks the same values in the browser.
+    res.end(
+      JSON.stringify({
+        sizes: ["G", "M", "CH"],
+        colors: [{ name: "Café", hex: "#70513e" }],
+        categories: [
+          { name: "Tops", slug: "tops" },
+          { name: "Pantalones", slug: "pantalones" },
+        ],
+      })
+    );
   } else if (req.url === "/functions/v1/api/v1/categories") {
     res.end(JSON.stringify([{ id: categoryId, name: "Camisetas" }]));
   } else if (req.url === "/functions/v1/api/v1/products/hoodie-prueba") {
@@ -512,9 +525,26 @@ createServer(async (req, res) => {
         slug: "variantes-prueba",
         description: "Prenda de prueba",
         salePrice: "999",
-        images: [],
+        // Two black photos, one white and one general: the gallery follows
+        // the chosen color.
+        images: [
+          ["img-negro-1", "Negro", "alo-crew-neck-1.png"],
+          ["img-blanco-1", "Blanco", "alo-crew-neck-2.png"],
+          ["img-negro-2", "Negro", "alo-crew-neck-3.png"],
+          ["img-general", null, "alo-crew-neck-4.png"],
+        ].map(([id, color, file], position) => ({
+          id,
+          color,
+          position,
+          path: file,
+          alt: `Foto ${id}`,
+          url: `/images/catalog/${file}`,
+        })),
         categories: [{ category: { name: "Tops" } }],
-        measurements: [],
+        measurements: [
+          { size: "M", chestCm: "100", waistCm: "90", hipCm: "100" },
+          { size: "L", chestCm: "106", waistCm: "96", hipCm: "106" },
+        ],
         variants: [
           {
             id: "v-m-negro",
