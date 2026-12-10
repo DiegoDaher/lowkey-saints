@@ -95,6 +95,8 @@ La migración `202612040001_product_image_color` añade `ProductImage.color` (te
 
 La migración `202612060001_admin_user_status` (ADM-06) reemplaza `AdminProfile.active` por `status` (enum `AdminUserStatus`: `PENDING`, `ACTIVE`, `DISABLED`) y añade `invitedAt` y `confirmedAt`, con índice `(status, createdAt, id)` para el filtro de Usuarios. Los perfiles activos pasan a `ACTIVE` y los inactivos a `DISABLED`, con `confirmedAt = createdAt`. El valor por defecto es `ACTIVE` para los scripts de arranque; las invitaciones guardan `PENDING` de forma explícita. Ver [Usuarios y perfil](../modulos/admin/usuarios-y-perfil.md#estados).
 
+La migración `202612100001_simulated_financial_data` carga **costos simulados** en `ProductCost` para que Finanzas tenga datos: solo a productos que aún no tienen costo (nunca sobrescribe costos reales) y no hace nada en una base vacía. Por orden de nombre reparte los productos en un patrón que cubre todos los estados del tablero: margen adecuado (costo 42–54 % del precio), margen bajo (72–78 %), pérdida (104–116 %) y algunos sin costo. Son cifras de demostración: reemplázalas por los costos reales desde Finanzas.
+
 ## Configuración financiera (ADM-05)
 
 Se mantienen `Product.salePrice` y `ProductCost.costPrice` como Decimal(10,2). La migración `202611200001_financial_settings` añade `FinancialSettings`, singleton con id=1, umbral Decimal(5,2) entre 0 y 100 (inicial 30), versión no negativa y updatedAt. RLS habilitado y forzado; sin acceso para anon/authenticated. Guardar costos incrementa Product.version; el panel actualiza precio y costo en una única transacción. No hay backfill de costos. Ver [ADM-05](../modulos/admin/finanzas.md).

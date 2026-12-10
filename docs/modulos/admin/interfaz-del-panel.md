@@ -40,7 +40,7 @@ Ocultar una sección es solo presentación: cada página vuelve a exigir su perm
 | `AdminBadge`                    | `AdminBadge.tsx`                   | Pastilla de estado con tono `neutral`, `success`, `warning`, `danger` o `info` e ícono opcional                           |
 | `AdminPagination`               | `AdminPagination.tsx`              | Paginación compartida (`<nav>` + Anterior/Siguiente con chevrones). Cada vista pasa su propio texto de posición           |
 | `AdminEmptyState`               | `AdminEmptyState.tsx`              | Estado vacío con ícono, título, texto y acción opcional                                                                   |
-| `ConfirmProvider`, `useConfirm` | `ConfirmDialog.tsx`                | Reemplazo de `window.confirm` basado en promesas, montado en `admin/(protected)/layout.tsx`                               |
+| `ConfirmProvider`, `useConfirm` | `ConfirmDialog.tsx`                | Reemplazo de `window.confirm` basado en promesas, montado dentro de `.admin-area` en `admin/(protected)/layout.tsx`       |
 | `AdminHeading`, `AdminLoading`  | `AdminFeedback.tsx`                | Encabezados de pantalla y estados de carga                                                                                |
 | `AdminConsole`                  | `AdminConsole.tsx`                 | Pantalla de Inicio: tarjetas de acceso a las secciones permitidas para el rol                                             |
 | `AdminModal`                    | `AdminModal.tsx`                   | Diálogo nativo: fondo inerte, scroll bloqueado, retorno de foco, Escape y confirmación de descarte dentro del mismo modal |
@@ -96,6 +96,7 @@ Jerarquía:
 - Con `tone: "danger"`, el foco empieza en Cancelar para que Enter nunca destruya nada por accidente.
 - Varias peticiones seguidas se encolan.
 - Fuera del proveedor, por ejemplo en renders aislados, recurre a `window.confirm`.
+- El proveedor debe vivir dentro de `.admin-area`, donde se definen los tokens `--admin-*`; fuera de ella el botón primario («Confirmar pago», «Reactivar») queda sin fondo y con texto blanco, invisible.
 
 Se confirma antes de:
 

@@ -10,8 +10,10 @@ export default async function AdminLayout({
 }) {
   const profile = await requireAdmin();
   return (
-    <ConfirmProvider>
-      <div className="admin-area admin-shell">
+    // The confirm dialog renders inside .admin-area so it inherits the admin
+    // tokens; outside it the primary "Confirmar" button had no background.
+    <div className="admin-area admin-shell">
+      <ConfirmProvider>
         <a className="admin-skip" href="#admin-content">
           Saltar al contenido
         </a>
@@ -25,7 +27,7 @@ export default async function AdminLayout({
           </div>
           {children}
         </div>
-      </div>
-    </ConfirmProvider>
+      </ConfirmProvider>
+    </div>
   );
 }

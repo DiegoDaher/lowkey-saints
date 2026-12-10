@@ -12,7 +12,7 @@ Next.js presenta la interfaz y transmite mutaciones autenticadas. `CalculateFina
 
 ## Datos y reglas
 
-Se conservan `Product.salePrice` y `ProductCost.costPrice`, decimales (10,2). El costo es unitario por producto, compartido por tallas y colores. No se crean costos para productos sin captura. La nueva tabla singleton `FinancialSettings` almacena `lowMarginThreshold` (0–100, dos decimales, inicialmente 30), `version` y `updatedAt`; tiene RLS habilitado y forzado y acceso SQL exclusivo del backend.
+Se conservan `Product.salePrice` y `ProductCost.costPrice`, decimales (10,2). El costo es unitario por producto, compartido por tallas y colores. No se crean costos para productos sin captura. Excepción: la migración `202612100001_simulated_financial_data` carga costos simulados de demostración (ver [Base de datos](../../general/base-de-datos.md)). La nueva tabla singleton `FinancialSettings` almacena `lowMarginThreshold` (0–100, dos decimales, inicialmente 30), `version` y `updatedAt`; tiene RLS habilitado y forzado y acceso SQL exclusivo del backend.
 
 - Utilidad unitaria = precio de venta menos costo interno directo.
 - Margen = utilidad / precio de venta × 100.
