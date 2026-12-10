@@ -74,6 +74,15 @@ export async function proxy(request: NextRequest) {
     return denyAccess();
   }
 
+  // Con sesión ya iniciada, el login no tiene sentido: ir directo al panel.
+  // requireAdmin se encarga de mandar a /sin-acceso si la cuenta no tiene permisos.
+  if (data?.claims?.sub && pathname === `${ADMIN_PREFIX}/login`) {
+    const redirect = NextResponse.redirect(new URL(ADMIN_PREFIX, request.url));
+    redirect.headers.set("Cache-Control", "private, no-store");
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
+
   return response;
 }
 
