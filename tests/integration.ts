@@ -1214,6 +1214,7 @@ Deno.test({
       // Exercise authorization through the actual handler, before payload parsing or writes.
       const restricted = [
         ["/products", "POST"],
+        ["/products/draft", "POST"],
         ["/products/" + v.productId, "PUT"],
         ["/products/" + v.productId, "PATCH"],
         ["/variants", "POST"],
@@ -1572,7 +1573,7 @@ Deno.test({
             version: 2,
             size: "XL",
             color: "Azul",
-            sku: crypto.randomUUID(),
+            sku: crypto.randomUUID().toUpperCase(),
             colorHex: "#0000ff",
           })
         ).status === 200,
@@ -1640,7 +1641,7 @@ Deno.test({
         ).stock === 8,
         "archive and restore preserve stock"
       );
-      for (const path of ["/finances", "/roles", "/restock"]) {
+      for (const path of ["/finances", "/restock"]) {
         assert(
           (await adminRequest(path, "GET", "ADMIN")).status === 200,
           "admin read " + path

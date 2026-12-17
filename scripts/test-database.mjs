@@ -58,6 +58,11 @@ try {
     historical[0].references !== 2
   )
     throw new Error("Historical media backfill lost references");
+  // A later migration gives every existing product a simulated cost.
+  await client.query(
+    'DELETE FROM "ProductCost" WHERE "productId"=ANY($1::text[])',
+    [mediaProducts]
+  );
   await client.query('DELETE FROM "Product" WHERE id=ANY($1::text[])', [
     mediaProducts,
   ]);
