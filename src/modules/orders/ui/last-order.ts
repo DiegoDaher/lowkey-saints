@@ -23,7 +23,16 @@ function isReceipt(value: unknown): value is OrderReceipt {
     typeof r.totalAmount === "string" &&
     typeof r.expiresAt === "string" &&
     typeof r.whatsappUrl === "string" &&
-    /^https:\/\/wa\.me\//.test(r.whatsappUrl)
+    /^https:\/\/wa\.me\//.test(r.whatsappUrl) &&
+    (r.checkoutUrl === undefined || isCheckoutUrl(r.checkoutUrl))
+  );
+}
+
+/** Solo se redirige a Stripe Checkout, nunca a una URL arbitraria guardada. */
+export function isCheckoutUrl(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^https:\/\/checkout\.stripe\.com\//.test(value)
   );
 }
 

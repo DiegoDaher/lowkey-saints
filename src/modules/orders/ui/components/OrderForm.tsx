@@ -8,9 +8,11 @@ import { formatCents } from "@/lib/format-price";
 import type { CartLine } from "@/modules/orders/domain/cart";
 import {
   formatPhoneInput,
+  onlinePaymentsEnabled,
   orderErrorMessage,
   validateOrderForm,
   type OrderFormErrors,
+  type OrderPaymentChoice,
 } from "@/modules/orders/domain/order-form";
 import type { OrderReceipt } from "../../../../../supabase/functions/_shared/contracts";
 
@@ -35,14 +37,26 @@ export default function OrderForm({
 }: OrderFormProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [values, setValues] = useState({ name: "", phone: "" });
+  const [values, setValues] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    paymentMethod: (onlinePaymentsEnabled
+      ? "STRIPE"
+      : "WHATSAPP") as OrderPaymentChoice,
+  });
   const [errors, setErrors] = useState<OrderFormErrors>({});
   const [submitted, setSubmitted] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const online = values.paymentMethod === "STRIPE";
   const pieces = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  function change(field: "name" | "phone", value: string) {
+  function change(
+    field: "name" | "phone" | "email" | "paymentMethod",
+    value: string
+  ) {
     const next = {
       ...values,
       [field]: field === "phone" ? formatPhoneInput(value) : value,
@@ -59,6 +73,7 @@ export default function OrderForm({
     setErrors(found);
     if (found.name) return nameRef.current?.focus();
     if (found.phone) return phoneRef.current?.focus();
+    if (found.email) return emailRef.current?.focus();
 
     setBusy(true);
     onBusyChange(true);
@@ -71,6 +86,9 @@ export default function OrderForm({
           variantId,
           quantity,
         })),
+        ...(online
+          ? { paymentMethod: "STRIPE", clientEmail: values.email.trim() }
+          : {}),
       };
       // Same payload, same key: a retry after a network error never creates
       // a second order.
@@ -199,9 +217,91 @@ export default function OrderForm({
         )}
       </div>
 
+      {online && (
+        <div>
+          <label className={fieldLabel} htmlFor="order-email">
+            Correo
+          </label>
+          <input
+            aria-describedby={
+              errors.email ? "order-email-error" : "order-email-hint"
+            }
+            aria-invalid={errors.email ? true : undefined}
+            autoComplete="email"
+            className={fieldInput}
+            disabled={busy}
+            id="order-email"
+            inputMode="email"
+            maxLength={254}
+            name="email"
+            onBlur={() => submitted && setErrors(validateOrderForm(values))}
+            onChange={(e) => change("email", e.target.value)}
+            placeholder="nombre@correo.com"
+            ref={emailRef}
+            required
+            type="email"
+            value={values.email}
+          />
+          {errors.email ? (
+            <span className="store-field-error" id="order-email-error">
+              {errors.email}
+            </span>
+          ) : (
+            <span
+              className="text-muted mt-1.5 block text-xs"
+              id="order-email-hint"
+            >
+              Ahí te llega el comprobante y, si pagas por SPEI, la CLABE.
+            </span>
+          )}
+        </div>
+      )}
+
+      {onlinePaymentsEnabled && (
+        <fieldset className="space-y-2" disabled={busy}>
+          <legend className={fieldLabel}>Pago</legend>
+          {(
+            [
+              [
+                "STRIPE",
+                "Pagar en línea",
+                "Tarjeta o transferencia SPEI, seguro con Stripe.",
+              ],
+              [
+                "WHATSAPP",
+                "Acordar por WhatsApp",
+                "Te escribimos para coordinar el pago.",
+              ],
+            ] as const
+          ).map(([value, title, hint]) => (
+            <label
+              className="border-line has-[:checked]:border-ink flex cursor-pointer gap-3 rounded-2xl border p-3 text-sm"
+              key={value}
+            >
+              <input
+                checked={values.paymentMethod === value}
+                className="mt-1"
+                name="paymentMethod"
+                onChange={() => change("paymentMethod", value)}
+                type="radio"
+                value={value}
+              />
+              <span>
+                <span className="block font-semibold">{title}</span>
+                <span className="text-muted block text-xs">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
       <ol className="text-muted space-y-1 text-sm leading-6">
         <li>1. Apartamos tus piezas por 24 horas.</li>
-        <li>2. Te escribimos por WhatsApp para el pago.</li>
+        {online ? (
+          <li>2. Pagas con tarjeta o SPEI y lo confirmamos al instante.</li>
+        ) : (
+          <li>2. Te escribimos por WhatsApp para el pago.</li>
+        )}
         <li>3. Recoges en el punto de entrega que elijas.</li>
       </ol>
       <StoreAction
@@ -211,7 +311,12 @@ export default function OrderForm({
         type="submit"
       >
         {busy ? (
-          <Spinner announce={false} label="Creando pedido…" />
+          <Spinner
+            announce={false}
+            label={online ? "Abriendo el pago…" : "Creando pedido…"}
+          />
+        ) : online ? (
+          "Ir a pagar"
         ) : (
           "Crear pedido"
         )}

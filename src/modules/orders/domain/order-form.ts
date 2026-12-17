@@ -6,7 +6,14 @@
 export interface OrderFormErrors {
   name?: string;
   phone?: string;
+  email?: string;
 }
+
+export type OrderPaymentChoice = "STRIPE" | "WHATSAPP";
+
+/** El pago en línea se muestra solo cuando la tienda lo activó. */
+export const onlinePaymentsEnabled =
+  process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "true";
 
 /** Igual que la API: +, espacios, guiones y paréntesis se ignoran. */
 export function phoneDigits(value: string): string {
@@ -16,6 +23,8 @@ export function phoneDigits(value: string): string {
 export function validateOrderForm(values: {
   name: string;
   phone: string;
+  email?: string;
+  paymentMethod?: OrderPaymentChoice;
 }): OrderFormErrors {
   const errors: OrderFormErrors = {};
   const name = values.name.trim();
@@ -32,6 +41,13 @@ export function validateOrderForm(values: {
     errors.phone = "Faltan dígitos: escribe tu número a 10 dígitos.";
   else if (digits.length > 15)
     errors.phone = "Sobran dígitos: revisa tu número.";
+
+  if (values.paymentMethod === "STRIPE") {
+    const email = (values.email ?? "").trim();
+    if (!email) errors.email = "Escribe tu correo para enviarte el pago.";
+    else if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      errors.email = "Revisa tu correo, por ejemplo nombre@correo.com.";
+  }
   return errors;
 }
 
@@ -54,8 +70,14 @@ export function orderErrorMessage(status: number | undefined, message: string) {
     return "Una de tus piezas ya no tiene suficientes existencias. Baja la cantidad o quítala y vuelve a intentarlo.";
   if (message === "Producto no disponible")
     return "Una de tus piezas ya no está disponible. Quítala de tu bolsa para continuar.";
+  if (message === "El apartado está por vencer; crea un pedido nuevo")
+    return "Tu apartado está por vencer. Vuelve a crear el pedido para pagar en línea.";
   if (status === 400)
-    return "Revisa tu nombre y teléfono e inténtalo de nuevo.";
+    return "Revisa tu nombre y teléfono (y tu correo si pagas en línea) e inténtalo de nuevo.";
+  if (status === 502)
+    return "No pudimos abrir el pago en línea. Tu pedido quedó apartado: inténtalo de nuevo en un momento.";
+  if (status === 503 && message.startsWith("El pago en línea"))
+    return "El pago en línea no está disponible ahora. Elige acordar el pago por WhatsApp.";
   if (status === 429)
     return "Hiciste muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.";
   if (status === undefined)

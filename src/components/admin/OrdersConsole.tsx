@@ -13,7 +13,9 @@ import {
   ChevronDown,
   Clock,
   History as HistoryIcon,
+  CreditCard,
   Inbox,
+  Mail,
   Phone,
   RotateCw,
   Truck,
@@ -81,6 +83,20 @@ const origins = {
   CHECKOUT: "Compra",
   MANUAL: "Manual",
   EXPIRATION: "Expiración automática",
+  PAYMENT: "Pago en línea (Stripe)",
+};
+const paymentBadges: Record<
+  AdminOrder["paymentStatus"],
+  { tone: AdminBadgeTone; label: string } | null
+> = {
+  UNPAID: null,
+  AWAITING_TRANSFER: { tone: "warning", label: "Esperando SPEI" },
+  PAID: { tone: "success", label: "Pagado en línea" },
+  FAILED: { tone: "danger", label: "Pago fallido" },
+  PAID_AFTER_EXPIRY: {
+    tone: "danger",
+    label: "Pagó después de cancelar: reembolsar o reactivar",
+  },
 };
 const date = (value: string) =>
   new Date(value).toLocaleString("es-MX", { timeZone: "America/Mexico_City" });
@@ -342,8 +358,15 @@ export default function OrdersConsole({
                   order.status,
                   new Date(order.expiresAt),
                   new Date(now)
+                ).filter(
+                  // Stripe orders are confirmed only by their payment.
+                  (a) => a !== "CONFIRMED" || order.paymentMethod !== "STRIPE"
                 )
               : [];
+          const payment =
+            order.paymentMethod === "STRIPE"
+              ? paymentBadges[order.paymentStatus]
+              : null;
           const expired =
             order.status === "PENDING_PAYMENT" &&
             new Date(order.expiresAt).getTime() <= now;
@@ -364,6 +387,14 @@ export default function OrdersConsole({
                   {expired && (
                     <AdminBadge tone="danger" icon={Clock}>
                       Reserva vencida
+                    </AdminBadge>
+                  )}
+                  {order.paymentMethod === "STRIPE" && (
+                    <AdminBadge
+                      tone={payment?.tone ?? "neutral"}
+                      icon={CreditCard}
+                    >
+                      {payment?.label ?? "Stripe · sin pagar"}
                     </AdminBadge>
                   )}
                 </div>
@@ -396,6 +427,22 @@ export default function OrdersConsole({
                       {order.clientPhone}
                     </a>
                   </p>
+                  {order.clientEmail && (
+                    <p className="flex items-center gap-2">
+                      <Mail
+                        aria-hidden="true"
+                        size={15}
+                        strokeWidth={1.75}
+                        className="text-[var(--admin-muted)]"
+                      />
+                      <a
+                        className="underline-offset-2 hover:underline"
+                        href={`mailto:${order.clientEmail}`}
+                      >
+                        {order.clientEmail}
+                      </a>
+                    </p>
+                  )}
                   <p
                     suppressHydrationWarning
                     className="admin-card__meta flex items-start gap-2"

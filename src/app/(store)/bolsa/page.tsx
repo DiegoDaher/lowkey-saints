@@ -10,6 +10,7 @@ import OrderReceiptCard from "@/modules/orders/ui/components/OrderReceiptCard";
 import RemovedNotice from "@/modules/orders/ui/components/RemovedNotice";
 import {
   clearLastOrder,
+  isCheckoutUrl,
   isOrderExpired,
   saveLastOrder,
   useLastOrder,
@@ -43,14 +44,23 @@ export default function Bag() {
           {receipt && (
             <p className="store-order-banner mb-6" role="status">
               Tu pedido #{receipt.orderNumber} sigue apartado.{" "}
-              <a
-                className="store-link font-semibold"
-                href={receipt.whatsappUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Continuar en WhatsApp
-              </a>
+              {isCheckoutUrl(receipt.checkoutUrl) ? (
+                <a
+                  className="store-link font-semibold"
+                  href={receipt.checkoutUrl}
+                >
+                  Pagar ahora
+                </a>
+              ) : (
+                <a
+                  className="store-link font-semibold"
+                  href={receipt.whatsappUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  Continuar en WhatsApp
+                </a>
+              )}
             </p>
           )}
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
@@ -93,7 +103,9 @@ export default function Bag() {
                 onCreated={(created) => {
                   saveLastOrder(created);
                   clear();
-                  window.scrollTo({ top: 0 });
+                  if (isCheckoutUrl(created.checkoutUrl))
+                    window.location.assign(created.checkoutUrl);
+                  else window.scrollTo({ top: 0 });
                 }}
                 subtotalCents={subtotalCents}
               />
