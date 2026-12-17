@@ -11,6 +11,7 @@ const routes = [
   ["GET", "/products", true],
   ["GET", "/products/id", true],
   ["POST", "/products", false],
+  ["POST", "/products/draft", false],
   ["PUT", "/products/id", false],
   ["PATCH", "/products/id", false],
   ["POST", "/variants", false],

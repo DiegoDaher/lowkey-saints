@@ -62,7 +62,8 @@ export function adminPermission(
   if (/^\/v1\/admin\/products(?:\/[^/]+)?$/.test(route)) {
     if (method === "GET") return "catalog:read";
     if (
-      (route === "/v1/admin/products" && method === "POST") ||
+      (["/v1/admin/products", "/v1/admin/products/draft"].includes(route) &&
+        method === "POST") ||
       (route !== "/v1/admin/products" && ["PUT", "PATCH"].includes(method))
     )
       return "catalog:write";

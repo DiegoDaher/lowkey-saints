@@ -16,6 +16,9 @@ import {
   stripeGatewayFromEnv,
   type StripeGateway,
 } from "../_shared/payments/infra/StripeGateway.ts";
+import { DraftProductUseCase } from "../_shared/product-assistant/application/DraftProductUseCase.ts";
+import { productModelFromEnv } from "../_shared/product-assistant/infra/GeminiProductModel.ts";
+import type { ProductModel } from "../_shared/product-assistant/infra/ProductModel.ts";
 import { verifyStripeSignature } from "../_shared/payments/infra/verifyStripeSignature.ts";
 import { StartStripeCheckoutUseCase } from "../_shared/payments/application/StartStripeCheckoutUseCase.ts";
 import { HandleStripeEventUseCase } from "../_shared/payments/application/HandleStripeEventUseCase.ts";
@@ -39,6 +42,8 @@ import { ShopService, productInclude } from "../_shared/service.ts";
 import { AppError, hash } from "../_shared/domain.ts";
 import {
   orderInput,
+  productCreateInput,
+  productDraftInput,
   productInput,
   stockInput,
   subscriptionInput,
@@ -122,7 +127,8 @@ function decorate<T>(value: T): T {
 export function createApiHandler(
   database: ShopService["db"] = db,
   authClient: typeof auth = auth,
-  stripe: StripeGateway | null = stripeGatewayFromEnv()
+  stripe: StripeGateway | null = stripeGatewayFromEnv(),
+  productModel: ProductModel | null = productModelFromEnv()
 ) {
   const db = database;
   const auth = authClient;
@@ -524,12 +530,27 @@ export function createApiHandler(
       if (route === "/v1/admin/products" && method === "POST")
         return json(
           await shop.saveProduct(
-            productInput.parse(await body(req)),
+            productCreateInput.parse(await body(req)),
             undefined,
             profile!.id
           ),
           201
         );
+      if (route === "/v1/admin/products/draft" && method === "POST") {
+        const input = productDraftInput.parse(await body(req));
+        if (!productModel)
+          throw new AppError(503, "El asistente aún no está disponible");
+        await shop.rateLimit("draft:" + profile!.id, 5);
+        return json(
+          await timing.measure("draft", () =>
+            new DraftProductUseCase(
+              db,
+              productModel,
+              productStorage(auth).publicUrl
+            ).execute(input, profile!.id)
+          )
+        );
+      }
       const productMatch = route.match(/^\/v1\/admin\/products\/([^/]+)$/);
       if (productMatch && method === "GET")
         return json(

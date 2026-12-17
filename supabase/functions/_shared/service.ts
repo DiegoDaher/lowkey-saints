@@ -6,7 +6,11 @@ import { RetryRestockNotificationUseCase } from "./restock/application/RetryRest
 import type { StripeGateway } from "./payments/infra/StripeGateway.ts";
 import { Prisma, PrismaClient } from "./generated/prisma/client.ts";
 import { AppError, requireTransition } from "./domain.ts";
-import type { CreateOrderInput, ProductInput } from "./contracts.ts";
+import type {
+  CreateOrderInput,
+  InitialVariant,
+  ProductInput,
+} from "./contracts.ts";
 type Tx = Prisma.TransactionClient;
 export const productInclude = {
   images: { orderBy: { position: "asc" as const } },
@@ -310,7 +314,12 @@ export class ShopService {
       });
     });
   }
-  async saveProduct(input: ProductInput, productId?: string, actor?: string) {
+  /** `variants` only applies to a new product; existing ones have their own routes. */
+  async saveProduct(
+    input: ProductInput & { variants?: InitialVariant[] },
+    productId?: string,
+    actor?: string
+  ) {
     if (new Set(input.images.map((im) => im.path)).size !== input.images.length)
       throw new AppError(400, "Imagen repetida");
     if (
@@ -323,6 +332,7 @@ export class ShopService {
       images,
       measurements,
       complementaryIds,
+      variants = [],
       version,
       ...fields
     } = input;
@@ -348,6 +358,10 @@ export class ShopService {
           throw new AppError(409, "El producto cambió; recarga la vista");
       } else {
         id = (await tx.product.create({ data })).id;
+        if (variants.length)
+          await tx.productVariant.createMany({
+            data: variants.map((v) => ({ ...v, productId: id! })),
+          });
       }
       const photoColors = new Set(
         images.flatMap((im) => (im.color ? [im.color] : []))

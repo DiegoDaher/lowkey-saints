@@ -242,6 +242,79 @@ export const variantInput = z
     ),
   })
   .strict();
+/** Variant captured together with a new product; stock may start above zero. */
+const initialVariant = variantInput.omit({ productId: true }).extend({
+  stock: z
+    .number()
+    .int("Usa unidades enteras")
+    .min(0, "No puede ser negativo")
+    .max(fieldLimits.stockMax, `Máximo ${fieldLimits.stockMax} unidades`),
+});
+/** POST /v1/admin/products: the product and its variants in one transaction. */
+export const productCreateInput = productInput.extend({
+  variants: z
+    .array(initialVariant)
+    .max(100, "Máximo 100 variantes")
+    .default([])
+    .superRefine((variants, ctx) => {
+      const skus = new Set<string>();
+      const combinations = new Set<string>();
+      variants.forEach((v, i) => {
+        const combination = JSON.stringify([
+          v.size.toLowerCase(),
+          v.color.toLowerCase(),
+        ]);
+        if (combinations.has(combination))
+          ctx.addIssue({
+            code: "custom",
+            path: [i, "size"],
+            message: "Talla y color repetidos",
+          });
+        if (skus.has(v.sku))
+          ctx.addIssue({
+            code: "custom",
+            path: [i, "sku"],
+            message: "SKU repetido",
+          });
+        combinations.add(combination);
+        skus.add(v.sku);
+      });
+    }),
+});
+export type InitialVariant = z.infer<typeof initialVariant>;
+/** POST /v1/admin/products/draft: photos already uploaded plus free notes. */
+export const productDraftInput = z
+  .object({
+    imagePaths: z
+      .array(z.string().regex(/^[a-f0-9-]+\.(jpg|png|webp)$/))
+      .min(1, "Sube al menos una fotografía")
+      .max(8, "Máximo 8 fotografías")
+      .refine((v) => new Set(v).size === v.length, "Imagen repetida"),
+    notes: z.string().trim().max(2000, maxChars(2000)).default(""),
+  })
+  .strict();
+/** Unsaved suggestion; an administrator reviews it in the product editor. */
+export interface ProductProposal {
+  name: string;
+  slug: string;
+  description: string;
+  materials: string;
+  specifications: string;
+  /** Empty when neither the notes nor a label state it. */
+  salePrice: string;
+  modelHeightCm: string | null;
+  modelSize: string | null;
+  categoryIds: string[];
+  measurements: CatalogProduct["measurements"];
+  colors: {
+    name: string;
+    hex: string;
+    sizes: { size: string; sku: string; stock: number }[];
+  }[];
+  images: { path: string; url: string; alt: string; color: string | null }[];
+  /** What to complete or confirm before saving, in Spanish. */
+  warnings: string[];
+}
 export const statusInput = z
   .object({ status: z.enum(["CONFIRMED", "SHIPPED", "CANCELLED"]) })
   .strict();

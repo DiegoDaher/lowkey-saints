@@ -12,6 +12,7 @@ import {
   type CatalogProduct,
   archiveInput,
   id,
+  productCreateInput,
   productInput,
   stockInput,
   variantInput,
@@ -62,7 +63,7 @@ export async function saveProduct(productId: string | null, input: unknown) {
   return mutate<CatalogProduct>(
     "/admin/products" + (productId ? "/" + productId : ""),
     productId ? "PUT" : "POST",
-    productInput,
+    productId ? productInput : productCreateInput,
     input,
     true
   );

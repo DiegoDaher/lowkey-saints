@@ -36,6 +36,8 @@ const secrets = {
   RESEND_FROM: process.env.RESEND_FROM,
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+  AI_PRODUCT_MODEL: process.env.AI_PRODUCT_MODEL,
   SITE_URL: process.env.SITE_URL,
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || "http://localhost:3000",
   JOB_SECRET: process.env.JOB_SECRET || randomBytes(32).toString("hex"),
