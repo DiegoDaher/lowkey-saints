@@ -13,7 +13,7 @@ El esquema está en prisma/schema.prisma; el único historial SQL está en prism
 - Stock significa unidades disponibles para reservar. La bolsa local no reserva.
 - Crear una orden descuenta disponibilidad y guarda sus líneas históricas dentro de una transacción serializable. La reserva dura 24 horas.
 - Una clave de idempotencia solo puede reutilizarse con los mismos datos. Los importes enviados por el navegador se rechazan.
-- Pendiente puede confirmarse o cancelarse; confirmado puede enviarse. Un pendiente vencido no puede pagarse. Cancelación y expiración restituyen stock una sola vez.
+- Pendiente puede confirmarse o cancelarse; confirmado puede enviarse. Un pendiente vencido no puede pagarse a mano; solo el webhook de Stripe puede confirmarlo mientras siga pendiente, y un pago que llega tras la cancelación queda como `PAID_AFTER_EXPIRY`. Los pedidos con `paymentMethod = STRIPE` solo los confirma el webhook (ver [Pago en línea con Stripe](../modulos/pedidos/pagos-stripe.md)). Cancelación y expiración restituyen stock una sola vez.
 - Ajustar inventario requiere la versión que se leyó; una edición desactualizada devuelve 409.
 - SKU único, producto/talla/color único; archivo lógico de productos y variantes conserva pedidos históricos.
 - ADMIN administra catálogo, imágenes, precios, costos, roles y operaciones. OPERATOR consulta catálogo, ajusta existencias y opera pedidos. Nadie puede modificar su propio rol desde el panel.

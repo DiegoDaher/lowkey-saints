@@ -37,16 +37,18 @@ Formato: `{ "error": "mensaje", "issues"?: [{ path, message }] }`.
 
 ## Endpoints públicos
 
-| Método y ruta                         | Uso                                                                                                                    | Documentación                                                    |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `GET /categories`                     | Categorías ordenadas por nombre                                                                                        | [Filtros y búsqueda](../modulos/catalogo/filtros-y-busqueda.md)  |
-| `GET /products`                       | Catálogo (tarjetas, sin archivados); `page`, `category`, `q`, `min`, `max`, `size[]`, `color[]`, `sort`; 24 por página | [Filtros y búsqueda](../modulos/catalogo/filtros-y-busqueda.md)  |
-| `GET /products/:slug`                 | Ficha con variantes activas y complementos                                                                             | [Modelo de datos](../modulos/ficha-producto/modelo-de-datos.md)  |
-| `POST /orders`                        | Crea el pedido y devuelve recibo y `whatsappUrl` (201)                                                                 | [Creación de pedidos](../modulos/pedidos/creacion-y-whatsapp.md) |
-| `POST /restock`                       | Suscripción «Avísame»: 201 `created` o 200 `active`/`reactivated`/`unsubscribed`                                       | [Restock](../modulos/pedidos/restock-y-notificaciones.md)        |
-| `POST /unsubscribe`                   | Baja con `{ token }` desde `/baja`                                                                                     | [Restock](../modulos/pedidos/restock-y-notificaciones.md)        |
-| `GET/HEAD /unsubscribe/one-click`     | Redirige (303) a `SITE_URL/baja?token=…` para confirmar                                                                | [Restock](../modulos/pedidos/restock-y-notificaciones.md)        |
-| `POST /unsubscribe/one-click?token=…` | Baja de un clic (RFC 8058); solo aplica el presupuesto global                                                          | [Restock](../modulos/pedidos/restock-y-notificaciones.md)        |
+| Método y ruta                         | Uso                                                                                                                    | Documentación                                                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET /categories`                     | Categorías ordenadas por nombre                                                                                        | [Filtros y búsqueda](../modulos/catalogo/filtros-y-busqueda.md)                                                |
+| `GET /products`                       | Catálogo (tarjetas, sin archivados); `page`, `category`, `q`, `min`, `max`, `size[]`, `color[]`, `sort`; 24 por página | [Filtros y búsqueda](../modulos/catalogo/filtros-y-busqueda.md)                                                |
+| `GET /products/:slug`                 | Ficha con variantes activas y complementos                                                                             | [Modelo de datos](../modulos/ficha-producto/modelo-de-datos.md)                                                |
+| `POST /orders`                        | Crea el pedido y devuelve recibo y `whatsappUrl` (201); con `paymentMethod: STRIPE` también `checkoutUrl`              | [Creación de pedidos](../modulos/pedidos/creacion-y-whatsapp.md), [Stripe](../modulos/pedidos/pagos-stripe.md) |
+| `GET /orders/:id`                     | Estado público del pedido y su pago, sin datos personales (página de confirmación)                                     | [Stripe](../modulos/pedidos/pagos-stripe.md)                                                                   |
+| `POST /webhooks/stripe`               | Webhook de Stripe con firma `Stripe-Signature`; solo aplica el presupuesto global                                      | [Stripe](../modulos/pedidos/pagos-stripe.md)                                                                   |
+| `POST /restock`                       | Suscripción «Avísame»: 201 `created` o 200 `active`/`reactivated`/`unsubscribed`                                       | [Restock](../modulos/pedidos/restock-y-notificaciones.md)                                                      |
+| `POST /unsubscribe`                   | Baja con `{ token }` desde `/baja`                                                                                     | [Restock](../modulos/pedidos/restock-y-notificaciones.md)                                                      |
+| `GET/HEAD /unsubscribe/one-click`     | Redirige (303) a `SITE_URL/baja?token=…` para confirmar                                                                | [Restock](../modulos/pedidos/restock-y-notificaciones.md)                                                      |
+| `POST /unsubscribe/one-click?token=…` | Baja de un clic (RFC 8058); solo aplica el presupuesto global                                                          | [Restock](../modulos/pedidos/restock-y-notificaciones.md)                                                      |
 
 ## Endpoints de administración
 

@@ -12,7 +12,7 @@ PENDING_PAYMENT ──confirmar pago (antes de vencer)──▶ CONFIRMED ──
        └──cancelar (operador o expiración)──▶ CANCELLED
 ```
 
-- Pendiente permite confirmar el pago **antes del vencimiento** o cancelar. Confirmado solo permite enviar. Enviado y Cancelado son terminales.
+- Pendiente permite confirmar el pago **antes del vencimiento** o cancelar. Los pedidos pagados con Stripe solo los confirma su webhook (origen `PAYMENT`), que puede hacerlo aunque la reserva ya haya vencido, siempre que siga pendiente; a mano responden 409 (ver [Pago en línea](./pagos-stripe.md)). Confirmado solo permite enviar. Enviado y Cancelado son terminales.
 - La reserva dura 24 horas y la hora del servidor decide si todavía se puede confirmar. Un pendiente vencido conserva su etiqueta hasta que el worker o un operador lo cancele (ver [Expiración y liberación de stock](./expiracion-y-stock.md)).
 - Pedir el estado actual no modifica nada: repetir el mismo estado es idempotente.
 - Cancelar devuelve las unidades al stock y, si una variante pasa de 0 a más de 0, encola los avisos de reposición.
@@ -21,7 +21,7 @@ PENDING_PAYMENT ──confirmar pago (antes de vencer)──▶ CONFIRMED ──
 ## Historial
 
 - La creación y cada cambio efectivo añaden una fila `OrderStatusHistory` **en la misma transacción** que el pedido, el stock y el outbox.
-- Cada evento guarda el estado anterior y el nuevo, la fecha, el origen (`CHECKOUT`, `MANUAL` o `EXPIRATION`) y, en cambios manuales, el UUID del operador autenticado. No hay campo de motivo. El UUID se conserva sin FK al perfil.
+- Cada evento guarda el estado anterior y el nuevo, la fecha, el origen (`CHECKOUT`, `MANUAL`, `EXPIRATION` o `PAYMENT`) y, en cambios manuales, el UUID del operador autenticado. No hay campo de motivo. El UUID se conserva sin FK al perfil.
 - El backend puede leer e insertar historial, pero no editarlo ni borrarlo. RLS está forzada y los roles del navegador no tienen acceso directo.
 - La migración `202611110001_order_history` es aditiva y no inventa eventos anteriores. Si falta el evento `CHECKOUT`, la vista advierte que el historial puede estar incompleto.
 
@@ -54,7 +54,7 @@ Fechas en ISO e importes como cadenas decimales.
 4. Verificar el acceso de ambos roles, un cambio manual con su historial, la expiración sin duplicados y los logs de `api` y `jobs`.
 5. Ante un rollback, conservar la tabla de historial y sus datos.
 
-Fuera de alcance: pagos externos, seguimiento público, paqueterías, reembolsos y notificaciones de estado al comprador.
+Fuera de alcance: seguimiento público, paqueterías, reembolsos y notificaciones de estado al comprador.
 
 ## Pruebas
 
