@@ -774,6 +774,46 @@
   gap: 0.6rem;
   align-items: center;
 }
+.admin-new-color {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 1rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+}
+.admin-new-color__header,
+.admin-new-size {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+}
+.admin-modal-body .admin-new-color label {
+  margin-bottom: 0;
+}
+.admin-new-color__header {
+  grid-template-columns: minmax(0, 1fr) 6rem auto;
+}
+.admin-new-size {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) auto;
+}
+.admin-proposal {
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--admin-warning-border);
+  border-radius: 8px;
+  background: var(--admin-warning-bg);
+  color: var(--admin-warning-text);
+}
+.admin-proposal h3 {
+  font-weight: 600;
+}
+.admin-proposal ul {
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
 .admin-variant-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -910,6 +950,14 @@
   .admin-measurement-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding-bottom: 1rem;
+  }
+  /* Size and stock on one row; SKU and its button on the next. */
+  .admin-new-size {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    padding-bottom: 1rem;
+  }
+  .admin-new-size label:nth-of-type(n + 2) {
+    grid-column: span 2;
   }
   .admin-access-content {
     padding: 1.25rem 1rem 2rem;

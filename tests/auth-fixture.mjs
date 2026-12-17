@@ -78,6 +78,7 @@ const costs = new Map();
 let stockRequests = [];
 const media = new Map();
 let mediaRequests = [];
+let draftRequests = [];
 let mediaDeletes = [];
 createServer(async (req, res) => {
   res.setHeader(
@@ -239,10 +240,17 @@ createServer(async (req, res) => {
     media.clear();
     mediaRequests = [];
     mediaDeletes = [];
+    draftRequests = [];
     res.end("{}");
   } else if (req.url === "/test/inventory/state") {
     res.end(
-      JSON.stringify({ inventory, stockRequests, mediaRequests, mediaDeletes })
+      JSON.stringify({
+        inventory,
+        stockRequests,
+        mediaRequests,
+        mediaDeletes,
+        draftRequests,
+      })
     );
   } else if (req.url === "/test/inventory/conflict" && req.method === "POST") {
     inventory[1].variants[0].version++;
@@ -410,12 +418,55 @@ createServer(async (req, res) => {
               : true)
       );
       res.end(JSON.stringify({ items, total: items.length }));
+    } else if (path === "/admin/products/draft" && req.method === "POST") {
+      // Simulated assistant: no price nor composition, as when nobody says it.
+      draftRequests.push(body);
+      res.end(
+        JSON.stringify({
+          name: "Hoodie Borrador",
+          slug: "hoodie-borrador",
+          description: "Hoodie con capucha y bolsa frontal.",
+          materials: "",
+          specifications: "Capucha con cordón",
+          salePrice: "",
+          modelHeightCm: null,
+          modelSize: null,
+          categoryIds: [categoryId],
+          measurements: [],
+          colors: ["Negro", "Azul marino"].map((name, i) => ({
+            name,
+            hex: ["#111111", "#1b2a4a"][i],
+            sizes: ["CH", "M"].map((size) => ({
+              size,
+              sku: `LKS-HOO-BOR-${["NEG", "AZUMAR"][i]}-${size}`,
+              stock: 2,
+            })),
+          })),
+          images: body.imagePaths.map((path, i) => ({
+            path,
+            url:
+              "http://127.0.0.1:55440/storage/v1/object/public/product-images/" +
+              path,
+            alt: `Foto ${i + 1} del borrador`,
+            color: ["Negro", "Azul marino"][i] ?? null,
+          })),
+          warnings: [
+            "Falta el precio de venta.",
+            "Falta la composición: revisa la etiqueta de la prenda.",
+          ],
+        })
+      );
     } else if (path === "/admin/products" && req.method === "POST") {
       const p = {
         ...body,
         id: crypto.randomUUID(),
         version: 0,
-        variants: [],
+        variants: (body.variants ?? []).map((v) => ({
+          ...v,
+          id: crypto.randomUUID(),
+          version: 0,
+          isArchived: false,
+        })),
         categories: [{ category: { id: categoryId, name: "Camisetas" } }],
         complements: [],
       };

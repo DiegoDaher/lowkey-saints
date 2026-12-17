@@ -16,7 +16,12 @@ export type ProductPhoto = {
   /** Variant color shown in the photo; null = general photo. */
   color: string | null;
 };
-export type PhotoColor = { name: string; hex: string };
+export type PhotoColor = {
+  name: string;
+  hex: string;
+  /** Stored in the photo instead of the name while the color can be renamed. */
+  key?: string;
+};
 type Uploaded = Pick<ProductPhoto, "path" | "url"> & {
   id: string;
   expiresAt: string;
@@ -52,6 +57,7 @@ export default function ProductMediaEditor({
   colors = [],
   call,
   disabled,
+  details = true,
   onChange,
   onState,
 }: {
@@ -61,6 +67,8 @@ export default function ProductMediaEditor({
   colors?: PhotoColor[];
   call: Call;
   disabled: boolean;
+  /** Description and color fields; hidden while the assistant fills them. */
+  details?: boolean;
   onChange: (images: ProductPhoto[]) => void;
   onState: (uploading: boolean, unresolved: boolean) => void;
 }) {
@@ -284,7 +292,7 @@ export default function ProductMediaEditor({
               )}
             </p>
             {item.error && <p role="alert">{item.error}</p>}
-            {item.photo && (
+            {details && item.photo && (
               <input
                 aria-label={`Descripción de la foto ${i + 1}`}
                 maxLength={fieldLimits.alt}
@@ -297,7 +305,7 @@ export default function ProductMediaEditor({
                 }
               />
             )}
-            {item.photo && (
+            {details && item.photo && (
               <PhotoColorField
                 index={i}
                 photo={item.photo}
@@ -365,11 +373,14 @@ function PhotoColorField({
   onChange: (color: string | null) => void;
 }) {
   // A color removed from the variants stays visible until the user changes it.
+  const value = (c: PhotoColor) => c.key ?? c.name;
+  const keyed = colors.some((c) => c.key);
   const options =
-    photo.color && !colors.some((c) => c.name === photo.color)
+    photo.color && !keyed && !colors.some((c) => c.name === photo.color)
       ? [...colors, { name: photo.color, hex: "" }]
       : colors;
-  const hex = options.find((c) => c.name === photo.color)?.hex;
+  const selected = options.find((c) => value(c) === photo.color);
+  const hex = selected?.hex;
   return (
     <div className="grid gap-1">
       <span className="flex items-center gap-1.5">
@@ -384,12 +395,12 @@ function PhotoColorField({
           aria-label={`Color de la foto ${index + 1}`}
           className="min-w-0 flex-1"
           disabled={disabled || !options.length}
-          value={photo.color ?? ""}
+          value={selected ? value(selected) : ""}
           onChange={(e) => onChange(e.target.value || null)}
         >
           <option value="">General (todos los colores)</option>
           {options.map((c) => (
-            <option key={c.name} value={c.name}>
+            <option key={value(c)} value={value(c)}>
               {c.name}
             </option>
           ))}

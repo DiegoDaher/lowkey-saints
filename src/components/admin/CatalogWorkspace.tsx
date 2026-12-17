@@ -16,6 +16,7 @@ import {
   RotateCw,
   Save,
   Search,
+  Sparkles,
   Undo2,
 } from "lucide-react";
 
@@ -32,7 +33,10 @@ import {
   parseStockDraft,
   type StockDraft,
 } from "@/modules/inventory/domain/stock-draft";
-import type { CatalogProduct } from "../../../supabase/functions/_shared/contracts";
+import type {
+  CatalogProduct,
+  ProductProposal,
+} from "../../../supabase/functions/_shared/contracts";
 import dynamic from "next/dynamic";
 import AdminModal from "./AdminModal";
 import Spinner from "@/components/ui/Spinner";
@@ -46,6 +50,11 @@ function EditorLoading() {
 const ProductEditor = dynamic(() => import("./ProductEditor"), {
   loading: EditorLoading,
 });
+const ProductAssistant = dynamic(() => import("./ProductAssistant"), {
+  loading: EditorLoading,
+});
+/** Needs GEMINI_API_KEY and AI_PRODUCT_MODEL in the Edge Function. */
+const assistantEnabled = process.env.NEXT_PUBLIC_PRODUCT_ASSISTANT === "true";
 import InventoryMatrix from "./InventoryMatrix";
 import InventoryEditing from "./InventoryEditing";
 import {
@@ -77,6 +86,8 @@ export default function CatalogWorkspace({
   const [filters, setFilters] = useState(defaultListFilters);
   const [draft, setDraft] = useState<StockDraft>({});
   const [editing, setEditing] = useState<string | null | undefined>();
+  const [assisting, setAssisting] = useState(false);
+  const [proposal, setProposal] = useState<ProductProposal>();
   /** Inventory cell with focus: shown as "Editando" in the sticky bar. */
   const [focused, setFocused] = useState<{
     productId: string;
@@ -90,6 +101,7 @@ export default function CatalogWorkspace({
   useEffect(() => {
     if (
       editing !== undefined ||
+      assisting ||
       variants !== null ||
       loading ||
       !restoreEditorFocus.current
@@ -105,7 +117,7 @@ export default function CatalogWorkspace({
           ?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [editing, variants, loading]);
+  }, [editing, assisting, variants, loading]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -343,22 +355,42 @@ export default function CatalogWorkspace({
           {mode === "productos" ? "Catálogo de productos" : "Inventario"}
         </h1>
         {mode === "productos" && (
-          <AdminButton
-            variant="primary"
-            icon={Plus}
-            disabled={busy || loading}
-            onClick={() =>
-              guard(() => {
-                setEditing(null);
-                setVariants(null);
-              })
-            }
-            onClickCapture={(e) => {
-              editorTrigger.current = e.currentTarget;
-            }}
-          >
-            Nuevo producto
-          </AdminButton>
+          <div className="flex flex-wrap gap-3">
+            {assistantEnabled && (
+              <AdminButton
+                icon={Sparkles}
+                disabled={busy || loading}
+                onClick={() =>
+                  guard(() => {
+                    setAssisting(true);
+                    setEditing(undefined);
+                    setVariants(null);
+                  })
+                }
+                onClickCapture={(e) => {
+                  editorTrigger.current = e.currentTarget;
+                }}
+              >
+                Nuevo con IA
+              </AdminButton>
+            )}
+            <AdminButton
+              variant="primary"
+              icon={Plus}
+              disabled={busy || loading}
+              onClick={() =>
+                guard(() => {
+                  setEditing(null);
+                  setVariants(null);
+                })
+              }
+              onClickCapture={(e) => {
+                editorTrigger.current = e.currentTarget;
+              }}
+            >
+              Nuevo producto
+            </AdminButton>
+          </div>
         )}
       </div>
       {error && <p role="alert">{error}</p>}
@@ -463,15 +495,31 @@ export default function CatalogWorkspace({
         <>
           {mode === "productos" ? (
             <>
+              {assisting && (
+                <ProductAssistant
+                  call={call}
+                  onProposal={(value) => {
+                    setProposal(value);
+                    setAssisting(false);
+                    setEditing(null);
+                  }}
+                  onClose={() => {
+                    restoreEditorFocus.current = true;
+                    setAssisting(false);
+                  }}
+                />
+              )}
               {editing !== undefined && (
                 <ProductEditor
                   key={editing ?? "new"}
                   product={listing.items.find((p) => p.id === editing) ?? null}
+                  proposal={editing === null ? proposal : undefined}
                   categories={categories}
                   call={editorCall}
                   onClose={(changed) => {
                     restoreEditorFocus.current = true;
                     setEditing(undefined);
+                    setProposal(undefined);
                     if (changed) void refresh();
                   }}
                 />

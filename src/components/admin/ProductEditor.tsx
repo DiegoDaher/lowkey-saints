@@ -6,19 +6,28 @@ import { RotateCw, Save, SaveAll, TriangleAlert, Undo2 } from "lucide-react";
 import ProductMediaEditor, { type ProductPhoto } from "./ProductMediaEditor";
 import ProductDetailsSection from "./ProductDetailsSection";
 import ProductLookSection from "./ProductLookSection";
+import ProductVariantsSection from "./ProductVariantsSection";
+import {
+  flattenVariants,
+  proposalColors,
+  type NewVariantColor,
+} from "./new-variants";
 import Spinner from "@/components/ui/Spinner";
 import { ApiError } from "@/lib/api";
 import { productColors } from "@/lib/catalog-product";
 import {
   fieldLimits,
+  productCreateInput,
   productInput,
   type CatalogProduct,
+  type ProductProposal,
 } from "../../../supabase/functions/_shared/contracts";
 import { filterSlug } from "@/lib/input-filters";
 import NumericInput from "./fields/NumericInput";
 import CharCounter from "./fields/CharCounter";
 import {
   productDraft,
+  proposalDraft,
   productSections,
   fieldSection,
   type ProductDraft,
@@ -30,20 +39,55 @@ const measurementLabels: Record<string, string> = {
   waistCm: "cintura",
   hipCm: "cadera",
 };
-/** En las medidas indica la fila y la columna, no solo el error. */
-function issueMessage(path: PropertyKey[], message: string) {
+const variantLabels: Record<string, string> = {
+  size: "talla",
+  color: "color",
+  colorHex: "tono",
+  sku: "SKU",
+  stock: "existencias",
+};
+/** En las medidas y variantes indica la fila y la columna, no solo el error. */
+function issueMessage(
+  path: PropertyKey[],
+  message: string,
+  variants: string[]
+) {
   const [field, row, column] = path;
+  if (field === "variants" && typeof row === "number") {
+    const label = variantLabels[String(column)];
+    return `${variants[row]}${label ? ` · ${label}` : ""}: ${message}`;
+  }
   if (field !== "measurements" || typeof row !== "number") return message;
   const label = measurementLabels[String(column)];
   return `Talla ${row + 1}${label ? ` · ${label}` : ""}: ${message}`;
 }
+/** What the editor opens with: a saved product, a proposal or nothing. */
+function opening(product: CatalogProduct | null, proposal?: ProductProposal) {
+  if (product || !proposal)
+    return {
+      draft: productDraft(product),
+      photos: (product?.images ?? []) as ProductPhoto[],
+      colors: [] as NewVariantColor[],
+    };
+  const colors = proposalColors(proposal);
+  const photos: ProductPhoto[] = proposal.images.map((im) => ({
+    ...im,
+    color: colors.find((c) => c.name === im.color)?.key ?? null,
+  }));
+  return { draft: proposalDraft(proposal, photos), photos, colors };
+}
+const snapshot = (draft: ProductDraft, colors: NewVariantColor[] = []) =>
+  JSON.stringify([draft, colors]);
 export default function ProductEditor({
   product,
+  proposal,
   categories,
   call,
   onClose,
 }: {
   product: CatalogProduct | null;
+  /** Assistant's suggestion for a new product; nothing in it is saved yet. */
+  proposal?: ProductProposal;
   categories: { id: string; name: string }[];
   call: Call;
   onClose: (changed: boolean) => void;
@@ -52,20 +96,21 @@ export default function ProductEditor({
   const formId = id + "form";
   const productId = product?.id ?? null;
   const [record, setRecord] = useState(product);
-  const [draft, setDraft] = useState<ProductDraft>(() => productDraft(product));
+  const [initial] = useState(() => opening(product, proposal));
+  const [draft, setDraft] = useState<ProductDraft>(initial.draft);
   const [baseline, setBaseline] = useState(() =>
-    JSON.stringify(productDraft(product))
+    snapshot(productDraft(product))
   );
-  const [photos, setPhotos] = useState<ProductPhoto[]>(
-    () => product?.images ?? []
-  );
+  const [photos, setPhotos] = useState<ProductPhoto[]>(initial.photos);
+  /** Only for a product that does not exist yet. */
+  const [colors, setColors] = useState<NewVariantColor[]>(initial.colors);
   const [related, setRelated] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(!!product);
   const [loadFailed, setLoadFailed] = useState(false);
   const [revision, setRevision] = useState(0);
   const detailId = productId ?? (revision ? record?.id : null);
   const [tab, setTab] = useState(0);
-  const [visited, setVisited] = useState([true, false, false, false]);
+  const [visited, setVisited] = useState([true, false, false, false, false]);
   const [busy, setBusy] = useState(false);
   const [savingClose, setSavingClose] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -78,7 +123,8 @@ export default function ProductEditor({
   const lock = useRef(false);
   const changed = useRef(false);
   const focusField = useRef<string | null>(null);
-  const dirty = JSON.stringify(draft) !== baseline || unresolved;
+  const dirty = snapshot(draft, colors) !== baseline || unresolved;
+  const sections = record ? productSections.slice(0, 4) : productSections;
   useEffect(() => {
     if (!detailId) return;
     const controller = new AbortController();
@@ -90,7 +136,7 @@ export default function ProductEditor({
         const value = productDraft(p);
         setRecord(p);
         setDraft(value);
-        setBaseline(JSON.stringify(value));
+        setBaseline(snapshot(value));
         setPhotos(p.images);
         setRelated(p.complements?.map((c) => c.complementary) ?? []);
         setLoadFailed(false);
@@ -143,13 +189,28 @@ export default function ProductEditor({
   async function save(close: boolean) {
     if (lock.current || loading || loadFailed || uploading || unresolved)
       return;
-    const parsed = productInput.safeParse(draft);
-    if (!parsed.success) {
+    const created = record ? null : flattenVariants(draft.name, colors);
+    const parsed = created
+      ? productCreateInput.safeParse({
+          ...draft,
+          images: draft.images.map((im) => ({
+            ...im,
+            color: colors.find((c) => c.key === im.color)?.name ?? null,
+          })),
+          variants: created.variants,
+        })
+      : productInput.safeParse(draft);
+    if (!parsed.success || created?.error) {
       const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
+      for (const issue of parsed.error?.issues ?? []) {
         const field = String(issue.path[0]);
-        next[field] ??= issueMessage(issue.path, issue.message);
+        next[field] ??= issueMessage(
+          issue.path,
+          issue.message,
+          created?.labels ?? []
+        );
       }
+      if (created?.error) next.variants ??= created.error;
       const first = Object.keys(next)[0];
       focusField.current = first;
       selectTab(fieldSection[first] ?? 0);
@@ -171,8 +232,11 @@ export default function ProductEditor({
       const value = productDraft(saved, parsed.data.complementaryIds);
       setRecord(saved);
       setDraft(value);
-      setBaseline(JSON.stringify(value));
+      setColors([]);
+      setBaseline(snapshot(value));
       setPhotos(saved.images);
+      // "Tallas y colores" goes away once the product exists.
+      setTab((current) => (current > 3 ? 0 : current));
       changed.current = true;
       setConflict(false);
       setNotice("Prenda guardada. Puedes seguir completándola.");
@@ -190,7 +254,7 @@ export default function ProductEditor({
   function reload() {
     setConfirmReload(false);
     setLoading(true);
-    setVisited([true, false, false, false]);
+    setVisited([true, false, false, false, false]);
     setTab(0);
     setRevision((v) => v + 1);
   }
@@ -201,7 +265,7 @@ export default function ProductEditor({
       role="tablist"
       aria-label="Secciones de la prenda"
     >
-      {productSections.map((label, i) => (
+      {sections.map((label, i) => (
         <button
           type="button"
           role="tab"
@@ -214,10 +278,11 @@ export default function ProductEditor({
           onClick={() => selectTab(i)}
           onKeyDown={(e) => {
             let next = i;
-            if (e.key === "ArrowRight") next = (i + 1) % 4;
-            else if (e.key === "ArrowLeft") next = (i + 3) % 4;
+            if (e.key === "ArrowRight") next = (i + 1) % sections.length;
+            else if (e.key === "ArrowLeft")
+              next = (i + sections.length - 1) % sections.length;
             else if (e.key === "Home") next = 0;
-            else if (e.key === "End") next = 3;
+            else if (e.key === "End") next = sections.length - 1;
             else return;
             e.preventDefault();
             selectTab(next);
@@ -320,6 +385,19 @@ export default function ProductEditor({
             Descartar y recargar
           </AdminButton>
         </div>
+      )}
+      {!record && !!proposal?.warnings.length && (
+        <section
+          className="admin-proposal"
+          aria-label="Pendientes del borrador"
+        >
+          <h3>Borrador de la IA: revisa antes de guardar</h3>
+          <ul>
+            {proposal.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </section>
       )}
       {!loading && !loadFailed && (
         <form
@@ -443,7 +521,11 @@ export default function ProductEditor({
                     key={(record?.id ?? "new") + ":" + (record?.version ?? 0)}
                     initialImages={photos}
                     name={draft.name}
-                    colors={productColors(record?.variants ?? [])}
+                    colors={
+                      record
+                        ? productColors(record.variants)
+                        : colors.filter((c) => c.name.trim())
+                    }
                     call={call}
                     disabled={busy}
                     onChange={(next) => {
@@ -488,6 +570,21 @@ export default function ProductEditor({
                 )}
               </div>
             </div>
+            {!record && (
+              <div {...panel(4)}>
+                <div id={id + "variants"} tabIndex={-1}>
+                  {fieldError("variants")}
+                  <ProductVariantsSection
+                    productName={draft.name}
+                    colors={colors}
+                    onChange={(next) => {
+                      setColors(next);
+                      setNotice("");
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </fieldset>
         </form>
       )}

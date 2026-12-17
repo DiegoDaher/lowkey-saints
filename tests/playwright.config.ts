@@ -26,6 +26,7 @@ export default defineConfig({
         SITE_URL: "http://localhost:3102",
         NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55440",
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "browser-test-only",
+        NEXT_PUBLIC_PRODUCT_ASSISTANT: "true",
       },
     },
   ],

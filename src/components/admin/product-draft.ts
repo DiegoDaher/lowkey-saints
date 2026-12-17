@@ -1,6 +1,7 @@
 import type {
   CatalogProduct,
   ProductInput,
+  ProductProposal,
 } from "../../../supabase/functions/_shared/contracts";
 export type ProductDraft = ProductInput;
 export function productDraft(
@@ -35,11 +36,33 @@ export function productDraft(
     complementaryIds,
   };
 }
+/** Editor draft from the assistant's proposal; photos already carry their color. */
+export function proposalDraft(
+  p: ProductProposal,
+  images: ProductDraft["images"]
+): ProductDraft {
+  return {
+    ...productDraft(null),
+    name: p.name,
+    slug: p.slug,
+    description: p.description,
+    materials: p.materials,
+    specifications: p.specifications,
+    salePrice: p.salePrice,
+    categoryIds: p.categoryIds,
+    measurements: p.measurements,
+    modelHeightCm: p.modelHeightCm,
+    modelSize: p.modelSize,
+    images: images.map(({ path, alt, color }) => ({ path, alt, color })),
+  };
+}
 export const productSections = [
   "Datos esenciales",
   "Fotografías",
   "Detalles y medidas",
   "Completa el look",
+  // Only while creating; later they have their own editor and Inventario.
+  "Tallas y colores",
 ];
 export const fieldSection: Record<string, number> = {
   name: 0,
@@ -55,4 +78,5 @@ export const fieldSection: Record<string, number> = {
   modelHeightCm: 2,
   modelSize: 2,
   complementaryIds: 3,
+  variants: 4,
 };
