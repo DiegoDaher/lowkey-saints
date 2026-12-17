@@ -13,7 +13,7 @@ Versiones exactas en `package.json` y `package-lock.json`; instalar siempre con 
 | Interfaz                 | `lucide-react`, `clsx`, `tailwind-merge`        | Iconos y composición de clases.                                                     |
 | Entorno                  | `dotenv`                                        | Carga `.env` en `prisma.config.ts` y scripts.                                       |
 
-El correo (Resend) se envía con un adaptador `fetch` propio en `supabase/functions/_shared/restock/infra/ResendMailer.ts`; no hay SDK de Resend ni React Email instalados.
+El correo (Resend) se envía con un adaptador `fetch` propio en `supabase/functions/_shared/restock/infra/ResendMailer.ts`; no hay SDK de Resend ni React Email instalados. El [asistente de productos](../modulos/admin/asistente-de-productos.md) llama a Gemini igual, sin SDK.
 
 ## Desarrollo
 

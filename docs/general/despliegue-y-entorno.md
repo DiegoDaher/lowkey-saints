@@ -22,24 +22,27 @@ Plantilla: `.env.example`. El archivo `.env` nunca se versiona; `.vercelignore` 
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave pública (`NEXT_PUBLIC_SUPABASE_ANON_KEY` se acepta por compatibilidad)           |
 | `SITE_URL`                             | Origen de confianza para los enlaces de recuperación de contraseña (`src/server/auth`) |
 | `WHATSAPP_PHONE`                       | Número de contacto que muestran los Server Components (`src/lib/store-contact.ts`)     |
+| `NEXT_PUBLIC_PRODUCT_ASSISTANT`        | `true` muestra «Nuevo con IA» en Productos (por defecto oculto)                        |
 
-Las dos `NEXT_PUBLIC_*` son obligatorias y se incrustan en el build. `SITE_URL` y `WHATSAPP_PHONE` son de servidor: sin la primera falla la recuperación de contraseña y sin la segunda se oculta el contacto de WhatsApp.
+Las dos `NEXT_PUBLIC_SUPABASE_*` son obligatorias; todas las `NEXT_PUBLIC_*` se incrustan en el build. `SITE_URL` y `WHATSAPP_PHONE` son de servidor: sin la primera falla la recuperación de contraseña y sin la segunda se oculta el contacto de WhatsApp.
 
 ### Edge Functions (secretos de Supabase)
 
 `npm run supabase:deploy` los publica desde `.env`. `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` los inyecta Supabase automáticamente.
 
-| Variable                | Función       | Uso                                                                          |
-| ----------------------- | ------------- | ---------------------------------------------------------------------------- |
-| `APP_DATABASE_URL`      | `api`, `jobs` | Conexión del rol `lowkey_api` (creada por `scripts/provision-runtime.mjs`)   |
-| `ALLOWED_ORIGINS`       | `api`         | Orígenes CORS permitidos, separados por comas                                |
-| `RATE_LIMIT_SECRET`     | `api`         | Clave de los límites de tráfico; sin ella las escrituras devuelven 503       |
-| `WHATSAPP_PHONE`        | `api`         | Destino del enlace `wa.me`; sin él `POST /orders` devuelve 503               |
-| `SITE_URL`              | `api`, `jobs` | Redirección de baja y enlaces de los correos (en `jobs` debe ser `https://`) |
-| `JOB_SECRET`            | `jobs`        | Autenticación del cron (debe coincidir con Vault)                            |
-| `RESEND_API_KEY`        | `jobs`        | Envío de avisos de restock                                                   |
-| `RESEND_FROM`           | `jobs`        | Remitente verificado en Resend                                               |
-| `MEDIA_CLEANUP_ENABLED` | `jobs`        | `true` activa el borrado de imágenes huérfanas (por defecto `false`)         |
+| Variable                | Función       | Uso                                                                                                        |
+| ----------------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `APP_DATABASE_URL`      | `api`, `jobs` | Conexión del rol `lowkey_api` (creada por `scripts/provision-runtime.mjs`)                                 |
+| `ALLOWED_ORIGINS`       | `api`         | Orígenes CORS permitidos, separados por comas                                                              |
+| `RATE_LIMIT_SECRET`     | `api`         | Clave de los límites de tráfico; sin ella las escrituras devuelven 503                                     |
+| `WHATSAPP_PHONE`        | `api`         | Destino del enlace `wa.me`; sin él `POST /orders` devuelve 503                                             |
+| `SITE_URL`              | `api`, `jobs` | Redirección de baja y enlaces de los correos (en `jobs` debe ser `https://`)                               |
+| `JOB_SECRET`            | `jobs`        | Autenticación del cron (debe coincidir con Vault)                                                          |
+| `RESEND_API_KEY`        | `jobs`        | Envío de avisos de restock                                                                                 |
+| `RESEND_FROM`           | `jobs`        | Remitente verificado en Resend                                                                             |
+| `GEMINI_API_KEY`        | `api`         | [Asistente de productos](../modulos/admin/asistente-de-productos.md); clave de un proyecto sin facturación |
+| `AI_PRODUCT_MODEL`      | `api`         | Modelo de Gemini del asistente; sin él o sin la clave, el borrador devuelve 503                            |
+| `MEDIA_CLEANUP_ENABLED` | `jobs`        | `true` activa el borrado de imágenes huérfanas (por defecto `false`)                                       |
 
 Si `JOB_SECRET` o `RATE_LIMIT_SECRET` no existen, el script de despliegue genera valores aleatorios y los añade a `.env`.
 

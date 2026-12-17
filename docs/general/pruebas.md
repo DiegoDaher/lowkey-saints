@@ -35,6 +35,7 @@ La lista de archivos está fija en el script `test:unit` de `package.json`: **un
 | `restock-email.test.ts`           | Pedidos     | Plantilla HTML y cabeceras `List-Unsubscribe`                                |
 | `restock-delivery-policy.test.ts` | Pedidos     | Reintentos, ventana de idempotencia y `force`                                |
 | `restock-admin.test.ts`           | Pedidos     | Filtros, avisos y confirmación de reintentos del panel de restock            |
+| `product-assistant.test.ts`       | Admin       | Borrador con IA: fallos del proveedor, datos sin fuente, SKU y contratos     |
 
 ## Integración
 
@@ -76,6 +77,7 @@ Las llamadas a la API se interceptan con respuestas controladas: estas pruebas n
 | `admin-users.browser.spec.ts`       | Admin    | Alta de usuarios y cambio de contraseña propio                     |
 | `inventory.browser.spec.ts`         | Admin    | Matriz de inventario, borradores y conflictos                      |
 | `media.browser.spec.ts`             | Admin    | Carga múltiple, orden, portada y errores                           |
+| `product-assistant.browser.spec.ts` | Admin    | Fotos y notas → borrador → guardado; errores y móvil               |
 | `finances.browser.spec.ts`          | Admin    | Precios, umbral y protección por rol                               |
 | `orders.browser.spec.ts`            | Pedidos  | Transiciones manuales, historial, conflictos, filtros y paginación |
 | `space-errors.browser.spec.ts`      | Admin    | 404 y 401 que no revelan rutas internas                            |

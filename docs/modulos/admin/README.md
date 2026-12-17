@@ -12,6 +12,7 @@ Entorno privado para operar la tienda: acceso con roles, catálogo y existencias
 | [Usuarios y Mi perfil](./usuarios-y-perfil.md)        | Invitaciones, estados de cuenta, roles, enlaces y cambio de contraseña |
 | [Catálogo e inventario](./catalogo-e-inventario.md)   | Editor de productos y variantes, matriz de existencias por lotes       |
 | [Multimedia](./multimedia.md)                         | Carga de fotografías, Storage, ciclo de vida y limpieza de archivos    |
+| [Asistente de productos](./asistente-de-productos.md) | Borrador de una prenda con IA a partir de fotos y notas                |
 | [Finanzas y márgenes](./finanzas.md)                  | Precio y costo, fórmulas de margen, KPIs, umbral de margen bajo        |
 | [Interfaz del panel](./interfaz-del-panel.md)         | Layouts, navegación por rol, componentes compartidos, accesibilidad    |
 
@@ -56,9 +57,11 @@ supabase/functions/_shared/
   service.ts, contracts.ts                 # lógica de negocio y contratos Zod
   financial-contracts.ts
   inventory/application/CalculateFinancialMarginsUseCase.ts
+  product-assistant/                       # borrador de productos con IA (domain, application, infra)
   storage/                                 # adaptador de Supabase Storage
 scripts/bootstrap-admin.mjs                # primer ADMIN de un entorno
 scripts/inventory-product-media.mjs        # inventario de archivos huérfanos
+scripts/eval-product-assistant.mjs         # compara modelos para el asistente
 ```
 
 Next.js no se conecta a PostgreSQL: las páginas y Server Actions llaman a la Edge Function `api` con el token del usuario (ver [Arquitectura](../../general/arquitectura.md)).
@@ -73,6 +76,7 @@ Next.js no se conecta a PostgreSQL: las páginas y Server Actions llaman a la Ed
 | ADM-04 | Carga múltiple de archivos                        | [Multimedia](./multimedia.md)                                                              | Implementado; limpieza desactivada por defecto (`MEDIA_CLEANUP_ENABLED=false`) |
 | ADM-05 | Contabilidad financiera y márgenes                | [Finanzas y márgenes](./finanzas.md)                                                       | Implementado                                                                   |
 | ADM-06 | Invitación por correo y estados de usuario        | [Usuarios](./usuarios-y-perfil.md#estados)                                                 | Implementado; plantilla `invite.html` manual por entorno                       |
+| —      | Alta de productos con IA                          | [Asistente de productos](./asistente-de-productos.md)                                      | Implementado, desactivado; falta elegir el modelo con una clave real           |
 | —      | Dashboard, editores en modal, pantallas de acceso | [Interfaz del panel](./interfaz-del-panel.md)                                              | Implementado                                                                   |
 | —      | Validación de campos al escribir                  | [Interfaz del panel](./interfaz-del-panel.md#campos-de-formulario)                         | Implementado; límites en `fieldLimits`                                         |
 
@@ -94,7 +98,7 @@ npm run build
 - `npm run test:browser` levanta sus propios servidores de Next.js y Auth simulado; no envía correos. Con carga concurrente, ejecutar en serie: `node node_modules/@playwright/test/cli.js test --config tests/playwright.config.ts --workers=1`.
 - `npm run test:integration` necesita PostgreSQL local en `127.0.0.1:55439` o `TEST_DATABASE_URL`. Crea y elimina una base desechable, aplica todas las migraciones y prueba RLS con roles reales. Nunca apunta a una base remota.
 
-Pruebas del módulo: `admin-access`, `admin-users`, `admin-user-status`, `inventory`, `media`, `finances` (`*.test.ts`) y `admin-auth`, `admin-dashboard`, `admin-modals`, `admin-users`, `inventory`, `media`, `finances`, `password-recovery` (`*.browser.spec.ts`), en `tests/`.
+Pruebas del módulo: `admin-access`, `admin-users`, `admin-user-status`, `inventory`, `media`, `finances`, `product-assistant` (`*.test.ts`) y `admin-auth`, `admin-dashboard`, `admin-modals`, `admin-users`, `inventory`, `media`, `finances`, `password-recovery`, `product-assistant` (`*.browser.spec.ts`), en `tests/`.
 
 ## Despliegue
 

@@ -9,15 +9,17 @@ Gestión de prendas y variantes, y una matriz de existencias por talla y color c
 Requiere `catalog:write` (solo ADMIN).
 
 - Listado con búsqueda, categorías, filtro de activos, archivados o todos, y paginación.
-- Crear, editar, archivar y restaurar productos y variantes. Las variantes nuevas empiezan con stock cero.
+- Crear, editar, archivar y restaurar productos y variantes. Las variantes que se agregan a un producto existente empiezan con stock cero; al crear un producto se pueden indicar existencias iniciales.
+- «Nuevo con IA» abre el mismo editor con un borrador hecho a partir de fotos y notas (ver [Asistente de productos](./asistente-de-productos.md)).
 - Archivar conserva las unidades, las referencias y los snapshots de pedidos. Restaurar un producto **no** restaura las variantes que se archivaron una por una.
 
 ### Editor de producto (modal)
 
-- Pestañas: _Datos esenciales_, _Fotografías_, _Detalles y medidas_ y _Completa el look_. El borrador se conserva al cambiar de pestaña.
+- Pestañas: _Datos esenciales_, _Fotografías_, _Detalles y medidas_ y _Completa el look_. Al crear hay una quinta, _Tallas y colores_. El borrador se conserva al cambiar de pestaña.
 - «Guardar» mantiene el editor abierto y «Guardar y cerrar» vuelve al catálogo. La Server Action `saveProduct` devuelve el producto guardado en `data` para actualizar el ID y la versión sin duplicados.
 - El detalle se carga una vez por apertura; si falla, el guardado queda bloqueado hasta reintentar.
 - _Completa el look_: hasta tres complementos, con portada y nombre, búsqueda diferida y paginación. Los candidatos se consultan al abrir esa pestaña.
+- _Tallas y colores_: colores con su tono y, por talla, existencias y SKU (máximo 100 variantes). Es opcional. Un color nuevo repite las tallas del anterior y un SKU vacío usa el sugerido. Se guarda junto con el producto en una sola transacción: si un SKU ya existe, no se crea nada. Después, las variantes se editan en su propio modal y las existencias en Inventario.
 - Las fotografías siguen el flujo de [Multimedia](./multimedia.md). Guardar y cerrar están bloqueados mientras hay subidas en curso.
 
 ### Límites de captura
@@ -61,16 +63,17 @@ Requiere `stock:write` (ADMIN y OPERATOR). OPERATOR consulta y actualiza existen
 
 Prefijo: `/functions/v1/api/v1`. Las Server Actions de `src/modules/inventory/application/actions.ts` (`saveProduct`, `setProductArchived`, `saveVariant`, `updateStock`) autentican, autorizan y validan antes de llamar a la API con el token del usuario. Prisma y las credenciales privilegiadas solo existen en el backend.
 
-| Método y ruta               | Permiso       | Contrato                                                                                                                                                                                     |
-| --------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /admin/products`       | catalog:read  | `state=active\|archived\|all`; si se omite equivale a `all` (compatibilidad). Listado y conteo corren en paralelo; Prisma usa `relationJoins` (un JOIN en vez de una consulta por relación). |
-| `GET /admin/products/:id`   | catalog:read  | Detalle completo con complementos (lo carga el editor al abrirse).                                                                                                                           |
-| `POST /admin/products`      | catalog:write | Crear producto.                                                                                                                                                                              |
-| `PUT /admin/products/:id`   | catalog:write | Editar producto con versión optimista obligatoria.                                                                                                                                           |
-| `PATCH /admin/products/:id` | catalog:write | `{ version, isArchived }`: archivar o restaurar.                                                                                                                                             |
-| `POST /admin/variants`      | catalog:write | Crear variante (stock 0).                                                                                                                                                                    |
-| `PATCH /admin/variants/:id` | catalog:write | Talla, color, hexadecimal, SKU y estado, con versión obligatoria. No cambia el stock ni el producto propietario.                                                                             |
-| `PATCH /admin/stock`        | stock:write   | `{ changes: [{ id, version, stock }] }`. Transacción serializable, versiones optimistas, enteros 0–100000, rollback completo ante conflicto.                                                 |
+| Método y ruta                | Permiso       | Contrato                                                                                                                                                                                     |
+| ---------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/products`        | catalog:read  | `state=active\|archived\|all`; si se omite equivale a `all` (compatibilidad). Listado y conteo corren en paralelo; Prisma usa `relationJoins` (un JOIN en vez de una consulta por relación). |
+| `GET /admin/products/:id`    | catalog:read  | Detalle completo con complementos (lo carga el editor al abrirse).                                                                                                                           |
+| `POST /admin/products`       | catalog:write | Crear producto, con `variants` opcional: `[{ size, color, colorHex, sku, stock }]`, máximo 100, sin SKU ni combinaciones repetidas. Todo en una transacción.                                 |
+| `POST /admin/products/draft` | catalog:write | Borrador con IA; no guarda nada. Ver [Asistente de productos](./asistente-de-productos.md).                                                                                                  |
+| `PUT /admin/products/:id`    | catalog:write | Editar producto con versión optimista obligatoria.                                                                                                                                           |
+| `PATCH /admin/products/:id`  | catalog:write | `{ version, isArchived }`: archivar o restaurar.                                                                                                                                             |
+| `POST /admin/variants`       | catalog:write | Crear variante (stock 0).                                                                                                                                                                    |
+| `PATCH /admin/variants/:id`  | catalog:write | Talla, color, hexadecimal, SKU y estado, con versión obligatoria. No cambia el stock ni el producto propietario.                                                                             |
+| `PATCH /admin/stock`         | stock:write   | `{ changes: [{ id, version, stock }] }`. Transacción serializable, versiones optimistas, enteros 0–100000, rollback completo ante conflicto.                                                 |
 
 - Se rechazan cambios de stock sobre productos o variantes archivados.
 - Reponer desde cero mantiene el outbox transaccional que dispara los avisos de reposición (ver [Restock y notificaciones](../pedidos/restock-y-notificaciones.md)).
@@ -78,16 +81,16 @@ Prefijo: `/functions/v1/api/v1`. Las Server Actions de `src/modules/inventory/ap
 
 ## Código
 
-| Pieza                   | Ubicación                                                                                                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Páginas                 | `src/app/(admin)/admin/(protected)/productos/`, `inventario/`                                                                                                                        |
-| Catálogo y editores     | `src/components/admin/CatalogWorkspace.tsx`, `ProductEditor.tsx`, `ProductDetailsSection.tsx`, `ProductLookSection.tsx`, `VariantEditor.tsx`, `product-draft.ts`, `useCategories.ts` |
-| Matriz de inventario    | `src/components/admin/InventoryMatrix.tsx`, `InventoryEditing.tsx`, estilos `.admin-inventory-*` en `src/app/(admin)/admin.css`                                                      |
-| Foto base por color     | `src/modules/inventory/domain/color-photo.ts`                                                                                                                                        |
-| Server Actions          | `src/modules/inventory/application/actions.ts`                                                                                                                                       |
-| Borrador de stock       | `src/modules/inventory/domain/stock-draft.ts`                                                                                                                                        |
-| Campos y filtros        | `src/components/admin/fields/NumericInput.tsx`, `CharCounter.tsx`, `src/lib/input-filters.ts`, `fieldLimits` en `contracts.ts`                                                       |
-| Lógica de negocio (API) | `supabase/functions/_shared/service.ts`, `contracts.ts`                                                                                                                              |
+| Pieza                   | Ubicación                                                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Páginas                 | `src/app/(admin)/admin/(protected)/productos/`, `inventario/`                                                                                                                                                                         |
+| Catálogo y editores     | `src/components/admin/CatalogWorkspace.tsx`, `ProductEditor.tsx`, `ProductDetailsSection.tsx`, `ProductLookSection.tsx`, `ProductVariantsSection.tsx`, `new-variants.ts`, `VariantEditor.tsx`, `product-draft.ts`, `useCategories.ts` |
+| Matriz de inventario    | `src/components/admin/InventoryMatrix.tsx`, `InventoryEditing.tsx`, estilos `.admin-inventory-*` en `src/app/(admin)/admin.css`                                                                                                       |
+| Foto base por color     | `src/modules/inventory/domain/color-photo.ts`                                                                                                                                                                                         |
+| Server Actions          | `src/modules/inventory/application/actions.ts`                                                                                                                                                                                        |
+| Borrador de stock       | `src/modules/inventory/domain/stock-draft.ts`                                                                                                                                                                                         |
+| Campos y filtros        | `src/components/admin/fields/NumericInput.tsx`, `CharCounter.tsx`, `src/lib/input-filters.ts`, `fieldLimits` en `contracts.ts`                                                                                                        |
+| Lógica de negocio (API) | `supabase/functions/_shared/service.ts`, `contracts.ts`                                                                                                                                                                               |
 
 ## Despliegue
 
