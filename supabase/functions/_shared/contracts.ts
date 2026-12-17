@@ -94,8 +94,20 @@ export const orderInput = z
       )
       .min(1)
       .max(50),
+    paymentMethod: z.enum(["WHATSAPP", "STRIPE"]).default("WHATSAPP"),
+    clientEmail: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(254)
+      .pipe(z.email())
+      .optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => v.paymentMethod !== "STRIPE" || !!v.clientEmail, {
+    message: "El correo es obligatorio para pagar en línea",
+    path: ["clientEmail"],
+  });
 export const subscriptionInput = z
   .object({
     email: z
@@ -233,7 +245,13 @@ export const variantInput = z
 export const statusInput = z
   .object({ status: z.enum(["CONFIRMED", "SHIPPED", "CANCELLED"]) })
   .strict();
-export type CreateOrderInput = z.infer<typeof orderInput>;
+/** Parsed order; direct callers (tests, jobs) may omit the WhatsApp default. */
+export type CreateOrderInput = Omit<
+  z.infer<typeof orderInput>,
+  "paymentMethod"
+> & {
+  paymentMethod?: z.infer<typeof orderInput>["paymentMethod"];
+};
 export type ProductInput = z.infer<typeof productInput>;
 export const archiveInput = z
   .object({
@@ -304,6 +322,9 @@ export type CatalogCardProduct = Pick<
     "size" | "color" | "colorHex" | "stock"
   >[];
 };
+export type PaymentMethod = "WHATSAPP" | "STRIPE";
+export type PaymentStatus =
+  "UNPAID" | "AWAITING_TRANSFER" | "PAID" | "FAILED" | "PAID_AFTER_EXPIRY";
 export interface OrderReceipt {
   id: string;
   orderNumber: number;
@@ -311,6 +332,20 @@ export interface OrderReceipt {
   totalAmount: string;
   expiresAt: string;
   whatsappUrl: string;
+  paymentMethod?: PaymentMethod;
+  /** Stripe Checkout page; only for STRIPE orders. */
+  checkoutUrl?: string;
+}
+/** GET /v1/orders/:id: what the confirmation page needs, no personal data. */
+export interface PublicOrderStatus {
+  id: string;
+  orderNumber: number;
+  status: OrderStatus;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  totalAmount: string;
+  expiresAt: string;
+  paymentInstructionsUrl: string | null;
 }
 export interface AdminOrder {
   id: string;
@@ -321,6 +356,10 @@ export interface AdminOrder {
   updatedAt: string;
   clientName: string;
   clientPhone: string;
+  clientEmail: string | null;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  paidAt: string | null;
   totalAmount: string;
   expiresAt: string;
   items: {
@@ -337,7 +376,7 @@ export interface OrderHistoryEntry {
   fromStatus: OrderStatus | null;
   toStatus: OrderStatus;
   createdAt: string;
-  source: "CHECKOUT" | "MANUAL" | "EXPIRATION";
+  source: "CHECKOUT" | "MANUAL" | "EXPIRATION" | "PAYMENT";
   actorId: string | null;
 }
 

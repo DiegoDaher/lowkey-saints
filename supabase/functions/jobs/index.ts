@@ -6,7 +6,8 @@ import { ShopService } from "../_shared/service.ts";
 import { DeliverRestockNotificationsUseCase } from "../_shared/restock/application/DeliverRestockNotificationsUseCase.ts";
 import { createResendMailer } from "../_shared/restock/infra/ResendMailer.ts";
 import { hash } from "../_shared/domain.ts";
-const shop = new ShopService(db);
+import { stripeGatewayFromEnv } from "../_shared/payments/infra/StripeGateway.ts";
+const shop = new ShopService(db, stripeGatewayFromEnv());
 Deno.serve(async (req) => {
   const secret = Deno.env.get("JOB_SECRET");
   const provided = req.headers.get("authorization");

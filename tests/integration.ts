@@ -1,4 +1,5 @@
 import { mediaIntegration } from "./media-integration.ts";
+import { paymentsIntegration } from "./payments-integration.ts";
 import { PrismaClient } from "../supabase/functions/_shared/generated/prisma/client.ts";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { ShopService } from "../supabase/functions/_shared/service.ts";
@@ -1760,6 +1761,10 @@ Deno.test({
           })
         ).status === 404,
         "missing order mutation"
+      );
+      await paymentsIntegration(
+        db,
+        createApiHandler as unknown as Parameters<typeof paymentsIntegration>[1]
       );
       await mediaIntegration(db);
       console.log("Integration assertions passed");

@@ -11,6 +11,15 @@ import { productStorage } from "../_shared/storage/adapter.ts";
 import { uploadMedia, discardMedia } from "../_shared/storage/media.ts";
 import { availableOrderActions } from "../_shared/orders/domain/OrderStateValidator.ts";
 import { WhatsAppMessageSerializer } from "../_shared/orders/infra/WhatsAppMessageSerializer.ts";
+import {
+  ProviderError,
+  stripeGatewayFromEnv,
+  type StripeGateway,
+} from "../_shared/payments/infra/StripeGateway.ts";
+import { verifyStripeSignature } from "../_shared/payments/infra/verifyStripeSignature.ts";
+import { StartStripeCheckoutUseCase } from "../_shared/payments/application/StartStripeCheckoutUseCase.ts";
+import { HandleStripeEventUseCase } from "../_shared/payments/application/HandleStripeEventUseCase.ts";
+import type { StripeEvent } from "../_shared/payments/domain/StripeEventPolicy.ts";
 import { createClient } from "@supabase/supabase-js";
 import { AuthGateway } from "../_shared/admin-users/infra/AuthGateway.ts";
 import { ListAdminUsersUseCase } from "../_shared/admin-users/application/ListAdminUsersUseCase.ts";
@@ -112,11 +121,24 @@ function decorate<T>(value: T): T {
 }
 export function createApiHandler(
   database: ShopService["db"] = db,
-  authClient: typeof auth = auth
+  authClient: typeof auth = auth,
+  stripe: StripeGateway | null = stripeGatewayFromEnv()
 ) {
   const db = database;
   const auth = authClient;
-  const shop = new ShopService(db);
+  const shop = new ShopService(db, stripe);
+  /** A Stripe order is never confirmed by hand: only its payment does it. */
+  const orderActions = (
+    order: {
+      status: Parameters<typeof availableOrderActions>[0];
+      expiresAt: Date;
+      paymentMethod: string;
+    },
+    now: Date
+  ) =>
+    availableOrderActions(order.status, order.expiresAt, now).filter(
+      (a) => a !== "CONFIRMED" || order.paymentMethod !== "STRIPE"
+    );
   const catalog = new GetCatalogFilteredUseCase(
     new PrismaCatalogRepository(db)
   );
@@ -201,6 +223,8 @@ export function createApiHandler(
       // RFC 8058 one-click unsubscribe: mail providers POST from shared IPs, so
       // only the global budget applies. The token is an unguessable UUID.
       const oneClick = route === "/v1/unsubscribe/one-click";
+      // Stripe also sends from shared IPs; the signature authenticates it.
+      const stripeWebhook = route === "/v1/webhooks/stripe";
       if (oneClick && (method === "GET" || method === "HEAD")) {
         const token = url.searchParams.get("token") ?? "";
         const site = (Deno.env.get("SITE_URL") || origins[0]).replace(
@@ -227,7 +251,7 @@ export function createApiHandler(
           throw new AppError(503, "Servicio pendiente de configuración");
         // Global budget also bounds requests with spoofed proxy headers.
         await shop.rateLimit("global-write", 1000);
-        if (!oneClick)
+        if (!oneClick && !stripeWebhook)
           await shop.rateLimit(
             await hash(secret + ":" + (profile?.id || ip)),
             profile ? 120 : 20
@@ -378,8 +402,19 @@ export function createApiHandler(
         const phone = Deno.env.get("WHATSAPP_PHONE")?.replace(/[+ ()-]/g, "");
         if (!phone || !/^\d{8,15}$/.test(phone))
           throw new AppError(503, "Pedidos aún no disponibles");
+        const siteUrl = Deno.env.get("SITE_URL");
+        if (input.paymentMethod === "STRIPE" && (!stripe || !siteUrl))
+          throw new AppError(503, "El pago en línea aún no está disponible");
         await shop.rateLimit("phone:" + (await hash(input.clientPhone)), 5);
         const o = await shop.createOrder(input);
+        const checkoutUrl =
+          o.paymentMethod === "STRIPE"
+            ? await new StartStripeCheckoutUseCase(
+                db,
+                stripe!,
+                siteUrl!
+              ).execute(o)
+            : undefined;
         return json(
           {
             id: o.id,
@@ -388,9 +423,60 @@ export function createApiHandler(
             totalAmount: o.totalAmount,
             expiresAt: o.expiresAt,
             whatsappUrl: new WhatsAppMessageSerializer().serialize(phone, o),
+            paymentMethod: o.paymentMethod,
+            checkoutUrl,
           },
           201
         );
+      }
+      const publicOrderMatch = route.match(/^\/v1\/orders\/([^/]+)$/);
+      if (publicOrderMatch && method === "GET") {
+        // The id is an unguessable UUID; no personal data is returned.
+        const o = await db.order.findUnique({
+          where: { id: id.parse(publicOrderMatch[1]) },
+          select: {
+            id: true,
+            orderNumber: true,
+            status: true,
+            paymentMethod: true,
+            paymentStatus: true,
+            totalAmount: true,
+            expiresAt: true,
+            paymentInstructionsUrl: true,
+          },
+        });
+        if (!o) throw new AppError(404, "Pedido no encontrado");
+        return json(o);
+      }
+      if (stripeWebhook && method === "POST") {
+        const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+        if (!secret) throw new AppError(503, "Webhook no configurado");
+        const raw = new TextDecoder().decode(
+          await readLimitedBody(req, 512 * 1024)
+        );
+        if (
+          !(await verifyStripeSignature(
+            raw,
+            req.headers.get("stripe-signature"),
+            secret
+          ))
+        )
+          throw new AppError(400, "Firma no válida");
+        let event: StripeEvent;
+        try {
+          event = JSON.parse(raw);
+        } catch {
+          throw new AppError(400, "JSON inválido");
+        }
+        if (typeof event?.id !== "string" || typeof event?.type !== "string")
+          throw new AppError(400, "Evento no válido");
+        const result = await new HandleStripeEventUseCase(shop, stripe).execute(
+          event
+        );
+        console.log(
+          JSON.stringify({ event: "stripe.webhook", type: event.type, result })
+        );
+        return json({ received: true, result });
       }
       if (route === "/v1/restock" && method === "POST") {
         const v = subscriptionInput.parse(await body(req));
@@ -514,11 +600,7 @@ export function createApiHandler(
         return json(
           orders.map((order) => ({
             ...order,
-            availableActions: availableOrderActions(
-              order.status,
-              order.expiresAt,
-              now
-            ),
+            availableActions: orderActions(order, now),
           }))
         );
       }
@@ -559,11 +641,7 @@ export function createApiHandler(
         );
         return json({
           ...order,
-          availableActions: availableOrderActions(
-            order.status,
-            order.expiresAt,
-            new Date()
-          ),
+          availableActions: orderActions(order, new Date()),
         });
       }
       if (route === "/v1/admin/restock" && method === "GET") {
@@ -848,6 +926,13 @@ export function createApiHandler(
       throw new AppError(404, "Ruta no encontrada");
     } catch (e) {
       if (e instanceof AppError) return json({ error: e.message }, e.status);
+      if (e instanceof ProviderError) {
+        console.error("stripe failure", e.status);
+        return json(
+          { error: "No pudimos abrir el pago en línea; inténtalo de nuevo" },
+          502
+        );
+      }
       if (e instanceof z.ZodError)
         return json(
           {
@@ -864,7 +949,7 @@ export function createApiHandler(
           {
             error:
               e.code === "P2002"
-                ? "Ya existe ese slug, SKU o combinación de talla y color"
+                ? "Ya existe esa dirección del producto, SKU o combinación de talla y color"
                 : "El registro cambió o tiene relaciones inválidas",
           },
           409

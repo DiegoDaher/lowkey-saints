@@ -30,7 +30,9 @@ export function requireTransition(
   from: string,
   to: string,
   expiresAt: Date,
-  now: Date
+  now: Date,
+  /** Stripe's webhook confirms money received while the order was reserved. */
+  allowExpired = false
 ): void {
   if (
     !orderStatuses.includes(from as OrderStatus) ||
@@ -38,6 +40,6 @@ export function requireTransition(
   ) {
     throw new AppError(409, "Transición de pedido no permitida");
   }
-  if (to === "CONFIRMED" && expiresAt <= now)
+  if (to === "CONFIRMED" && expiresAt <= now && !allowExpired)
     throw new AppError(409, "El pedido venció");
 }

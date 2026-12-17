@@ -18,6 +18,10 @@ export class CreateOrderUseCase {
         clientName: input.clientName,
         clientPhone: input.clientPhone,
         items,
+        // Kept out of WhatsApp hashes so their earlier keys still replay.
+        ...(input.paymentMethod === "STRIPE"
+          ? { paymentMethod: "STRIPE", clientEmail: input.clientEmail }
+          : {}),
       })
     );
     const replay = async () => {
@@ -81,6 +85,8 @@ export class CreateOrderUseCase {
             requestHash,
             clientName: input.clientName,
             clientPhone: input.clientPhone,
+            clientEmail: input.clientEmail ?? null,
+            paymentMethod: input.paymentMethod ?? "WHATSAPP",
             totalAmount: total,
             expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
             items: { create: lines },

@@ -40,6 +40,22 @@ enum OrderHistorySource {
   CHECKOUT
   MANUAL
   EXPIRATION
+  PAYMENT
+}
+
+/// WHATSAPP: the operator confirms the payment by hand. STRIPE: Stripe Checkout (card or SPEI) and its webhook confirm it.
+enum PaymentMethod {
+  WHATSAPP
+  STRIPE
+}
+
+/// AWAITING_TRANSFER: SPEI chosen, funds not received yet. PAID_AFTER_EXPIRY: money arrived for an already cancelled order; an operator resolves it.
+enum PaymentStatus {
+  UNPAID
+  AWAITING_TRANSFER
+  PAID
+  FAILED
+  PAID_AFTER_EXPIRY
 }
 
 enum NotificationStatus {
@@ -197,13 +213,28 @@ model Order {
   currency       String      @default("MXN")
   clientName     String
   clientPhone    String
+  clientEmail    String?
   expiresAt      DateTime
+  paymentMethod  PaymentMethod @default(WHATSAPP)
+  paymentStatus  PaymentStatus @default(UNPAID)
+  paidAt         DateTime?
+  stripeCheckoutSessionId String? @unique
+  stripePaymentIntentId   String? @unique
+  /// Stripe's hosted page with the CLABE for SPEI payments.
+  paymentInstructionsUrl  String?
   items          OrderItem[]
   history        OrderStatusHistory[]
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
   @@index([status, expiresAt])
+}
+
+/// Stripe webhook events already applied; makes redelivery a no-op.
+model ProcessedStripeEvent {
+  id         String   @id
+  type       String
+  receivedAt DateTime @default(now())
 }
 
 model OrderStatusHistory {

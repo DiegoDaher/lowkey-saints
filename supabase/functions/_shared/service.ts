@@ -3,6 +3,7 @@ import { CreateOrderUseCase } from "./orders/application/CreateOrderUseCase.ts";
 import { SubscribeToRestockUseCase } from "./restock/application/SubscribeToRestockUseCase.ts";
 import { NotifyBackInStockUseCase } from "./restock/application/NotifyBackInStockUseCase.ts";
 import { RetryRestockNotificationUseCase } from "./restock/application/RetryRestockNotificationUseCase.ts";
+import type { StripeGateway } from "./payments/infra/StripeGateway.ts";
 import { Prisma, PrismaClient } from "./generated/prisma/client.ts";
 import { AppError, requireTransition } from "./domain.ts";
 import type { CreateOrderInput, ProductInput } from "./contracts.ts";
@@ -14,7 +15,10 @@ export const productInclude = {
   variants: { orderBy: { sku: "asc" as const } },
 };
 export class ShopService {
-  constructor(public db: PrismaClient) {}
+  constructor(
+    public db: PrismaClient,
+    public stripe: StripeGateway | null = null
+  ) {}
   async atomic<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
@@ -117,58 +121,127 @@ export class ShopService {
     expiredOnly = false,
     actorId: string | null = null
   ) {
-    return this.atomic(async (tx) => {
-      const order = await tx.order.findUnique({
-        where: { id: orderId },
-        include: { items: true },
-      });
-      if (!order) throw new AppError(404, "Pedido no encontrado");
-      const now = new Date();
-      if (
-        expiredOnly &&
-        (order.status !== "PENDING_PAYMENT" || order.expiresAt > now)
-      )
-        throw new AppError(409, "El pedido ya no es una reserva vencida");
-      if (order.status === status) return order;
-      requireTransition(order.status, status, order.expiresAt, now);
-      const changed = await tx.order.updateMany({
-        where: {
-          id: orderId,
-          status: order.status,
-          ...(status === "CONFIRMED" ? { expiresAt: { gt: now } } : {}),
-        },
-        data: { status },
-      });
-      if (!changed.count)
-        throw new AppError(409, "El pedido cambió; actualiza la vista");
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId,
-          fromStatus: order.status,
-          toStatus: status,
-          createdAt: now,
-          source: expiredOnly ? "EXPIRATION" : "MANUAL",
-          actorId: expiredOnly ? null : actorId,
-        },
-      });
-      if (status === "CANCELLED")
-        for (const item of [...order.items].sort((a, b) =>
-          a.variantId.localeCompare(b.variantId)
-        )) {
-          const v = await tx.productVariant.update({
-            where: { id: item.variantId },
-            data: {
-              stock: { increment: item.quantity },
-              version: { increment: 1 },
-            },
-          });
-          if (v.stock === item.quantity) await this.enqueue(tx, v.id);
-        }
-      return tx.order.findUniqueOrThrow({
-        where: { id: orderId },
-        include: { items: true },
-      });
+    const order = await this.atomic((tx) =>
+      this.applyTransition(tx, orderId, status, {
+        source: expiredOnly ? "EXPIRATION" : "MANUAL",
+        actorId: expiredOnly ? null : actorId,
+        expiredOnly,
+      })
+    );
+    if (status === "CANCELLED") await this.releaseStripePayment(order);
+    return order;
+  }
+  /**
+   * Moves an order inside the caller's transaction. Source PAYMENT (Stripe's
+   * webhook) may confirm after `expiresAt`: the money arrived while the order
+   * was still reserved, so only the expiration job racing it is refused.
+   */
+  async applyTransition(
+    tx: Tx,
+    orderId: string,
+    status: "CONFIRMED" | "SHIPPED" | "CANCELLED",
+    opts: {
+      source: "MANUAL" | "EXPIRATION" | "PAYMENT";
+      actorId?: string | null;
+      expiredOnly?: boolean;
+    }
+  ) {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { items: true },
     });
+    if (!order) throw new AppError(404, "Pedido no encontrado");
+    const now = new Date();
+    if (
+      opts.expiredOnly &&
+      (order.status !== "PENDING_PAYMENT" || order.expiresAt > now)
+    )
+      throw new AppError(409, "El pedido ya no es una reserva vencida");
+    if (order.status === status) return order;
+    if (
+      opts.source === "MANUAL" &&
+      status === "CONFIRMED" &&
+      order.paymentMethod === "STRIPE"
+    )
+      throw new AppError(
+        409,
+        "Este pedido se confirma solo cuando Stripe recibe el pago"
+      );
+    const allowExpired = opts.source === "PAYMENT";
+    requireTransition(order.status, status, order.expiresAt, now, allowExpired);
+    const changed = await tx.order.updateMany({
+      where: {
+        id: orderId,
+        status: order.status,
+        ...(status === "CONFIRMED" && !allowExpired
+          ? { expiresAt: { gt: now } }
+          : {}),
+      },
+      data: { status },
+    });
+    if (!changed.count)
+      throw new AppError(409, "El pedido cambió; actualiza la vista");
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId,
+        fromStatus: order.status,
+        toStatus: status,
+        createdAt: now,
+        source: opts.source,
+        actorId: opts.source === "MANUAL" ? (opts.actorId ?? null) : null,
+      },
+    });
+    if (status === "CANCELLED")
+      for (const item of [...order.items].sort((a, b) =>
+        a.variantId.localeCompare(b.variantId)
+      )) {
+        const v = await tx.productVariant.update({
+          where: { id: item.variantId },
+          data: {
+            stock: { increment: item.quantity },
+            version: { increment: 1 },
+          },
+        });
+        if (v.stock === item.quantity) await this.enqueue(tx, v.id);
+      }
+    return tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { items: true },
+    });
+  }
+  /**
+   * After cancelling a Stripe order, stop Stripe from taking money for it:
+   * expire the open Checkout and cancel a SPEI PaymentIntent waiting for
+   * funds. Best effort; a payment that still lands becomes PAID_AFTER_EXPIRY.
+   */
+  private async releaseStripePayment(order: {
+    id: string;
+    paymentMethod: string;
+    paymentStatus: string;
+    stripeCheckoutSessionId: string | null;
+    stripePaymentIntentId: string | null;
+  }) {
+    if (
+      !this.stripe ||
+      order.paymentMethod !== "STRIPE" ||
+      order.paymentStatus === "PAID"
+    )
+      return;
+    const stripe = this.stripe;
+    await Promise.all(
+      [
+        order.stripeCheckoutSessionId &&
+          stripe.expireCheckoutSession(order.stripeCheckoutSessionId),
+        order.stripePaymentIntentId &&
+          stripe.cancelPaymentIntent(order.stripePaymentIntentId),
+      ].map((p) =>
+        Promise.resolve(p).catch(() => {
+          console.warn(
+            JSON.stringify({ event: "stripe.release_failed", order: order.id })
+          );
+        })
+      )
+    );
   }
   async expire() {
     const rows = await this.db.order.findMany({

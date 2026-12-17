@@ -34,6 +34,8 @@ const secrets = {
   WHATSAPP_PHONE: process.env.WHATSAPP_PHONE,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   RESEND_FROM: process.env.RESEND_FROM,
+  STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+  STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
   SITE_URL: process.env.SITE_URL,
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || "http://localhost:3000",
   JOB_SECRET: process.env.JOB_SECRET || randomBytes(32).toString("hex"),
