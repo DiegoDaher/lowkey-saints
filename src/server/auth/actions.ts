@@ -133,17 +133,13 @@ export async function changePassword(
         error:
           "No se pudo cambiar la contraseña. Revisa la contraseña actual y las restricciones de seguridad de la nueva.",
       };
-    const { error: signOutError } = await client.auth.signOut();
-    if (signOutError)
-      return {
-        error:
-          "Contraseña actualizada. No se pudo cerrar la sesión; usa Cerrar sesión antes de continuar.",
-      };
+    // Keep this session; close the account on other devices (best effort).
+    await client.auth.signOut({ scope: "others" }).catch(() => {});
   } catch {
     return {
       error:
         "No se pudo verificar tu acceso o completar el cambio. Intenta de nuevo.",
     };
   }
-  redirect("/140210/login?actualizada=1");
+  return { message: "Contraseña cambiada correctamente." };
 }

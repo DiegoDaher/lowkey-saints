@@ -57,7 +57,7 @@ Un correo por cuenta y tipo cada 60 segundos, persistente en `RateLimit` (`admin
 Disponible para ambos roles (permiso `session`).
 
 - Muestra el correo y el rol propios.
-- Cambio de contraseña verificando la actual. La nueva debe tener de 12 a 128 caracteres y cumplir las reglas adicionales de Supabase. Al guardar se cierra la sesión.
+- Cambio de contraseña verificando la actual. La nueva debe tener de 12 a 128 caracteres y cumplir las reglas adicionales de Supabase. Al guardar, la sesión actual sigue abierta, se muestra «Contraseña cambiada correctamente.» y se cierran las sesiones en otros dispositivos (`signOut({ scope: "others" })`).
 - No hay cambio obligatorio de contraseña después del primer login.
 
 ## Contratos API

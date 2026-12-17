@@ -9,8 +9,8 @@ export default function ProfilePasswordForm() {
     <section className="space-y-4">
       <h2 className="text-2xl">Cambiar contraseña</h2>
       <p>
-        Usa entre 12 y 128 caracteres. Al guardar tendrás que iniciar sesión de
-        nuevo.
+        Usa entre 12 y 128 caracteres. Tu sesión actual seguirá abierta y se
+        cerrará en tus otros dispositivos.
       </p>
       <form action={action} className="space-y-4">
         <label>
@@ -54,6 +54,7 @@ export default function ProfilePasswordForm() {
         </AdminButton>
       </form>
       {state.error && <p role="alert">{state.error}</p>}
+      {state.message && <p role="status">{state.message}</p>}
     </section>
   );
 }
