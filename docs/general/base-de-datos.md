@@ -55,35 +55,36 @@ Las pruebas de integración crean una base PostgreSQL local con nombre aleatorio
 
 ## Matriz de requerimientos
 
-| ID    | Evidencia implementada                               | Verificación                                              |
-| ----- | ---------------------------------------------------- | --------------------------------------------------------- |
-| BD-01 | PostgreSQL y Prisma 7                                | validate, migraciones e integración                       |
-| BD-02 | API catálogo paginado y categorías M:N               | API/navegador                                             |
-| BD-03 | ShopService.atomic con transacciones serializables   | Integración concurrente                                   |
-| BD-04 | Product: descripción, materiales, especificaciones   | Esquema/editor/ficha                                      |
-| BD-05 | Category y ProductCategory                           | Migración/API filtros                                     |
-| BD-06 | isArchived y edición versionada                      | API/editor                                                |
-| BD-07 | ProductImage ordenado + Storage                      | API de archivos/editor                                    |
-| BD-08 | SizeMeasurement y referencias del modelo             | Esquema/editor/ficha                                      |
-| BD-09 | ProductComplement, unicidad y CHECK                  | Migración/editor/ficha                                    |
-| BD-10 | ProductVariant y matriz de existencias               | Panel/integración                                         |
-| BD-11 | SKU único y disponibilidad; pocas unidades 1–3       | Ficha/API                                                 |
-| BD-12 | Reserva al crear orden, 24 horas                     | Integración                                               |
-| BD-13 | Cancelación transaccional                            | Doble cancelación concurrente                             |
-| BD-14 | expiresAt, worker y Cron                             | Expiración y reejecución                                  |
-| BD-15 | Descuento condicionado y versiones                   | Última unidad, rollback, edición obsoleta                 |
-| BD-16 | salePrice y ProductCost                              | API de finanzas                                           |
-| BD-17 | Margen calculado en backend                          | Prueba de precio cero                                     |
-| BD-18 | Orden antes del enlace WhatsApp                      | API/navegador                                             |
-| BD-19 | OrderItem con cantidad, variante y copias históricas | Integración                                               |
-| BD-20 | Estados y transiciones restringidas                  | Dominio/integración/API                                   |
-| BD-21 | expiresAt requerido e índice compuesto               | Migración/expiración                                      |
-| BD-22 | Correo normalizado                                   | Validación y deduplicación                                |
-| BD-23 | RestockSubscription relacionada a variante           | FK y API                                                  |
-| BD-24 | Listado administrativo por producto/talla/color      | Panel de reposición                                       |
-| BD-25 | Cola persistente y worker Resend                     | Reintentos simulados; entrega real requiere configuración |
-| BD-26 | Supabase Auth, login y proxy                         | Prueba de acceso anónimo y smoke cloud                    |
-| BD-27 | ADMIN/STAFF, RLS y autorización por operación        | Pruebas SQL y smoke cloud                                 |
+| ID    | Evidencia implementada                                                                                        | Verificación                                              |
+| ----- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| BD-01 | PostgreSQL y Prisma 7                                                                                         | validate, migraciones e integración                       |
+| BD-02 | API catálogo paginado y categorías M:N                                                                        | API/navegador                                             |
+| BD-03 | ShopService.atomic con transacciones serializables                                                            | Integración concurrente                                   |
+| BD-04 | Product: descripción, materiales, especificaciones                                                            | Esquema/editor/ficha                                      |
+| BD-05 | Category y ProductCategory                                                                                    | Migración/API filtros                                     |
+| BD-06 | isArchived y edición versionada                                                                               | API/editor                                                |
+| BD-07 | ProductImage ordenado + Storage                                                                               | API de archivos/editor                                    |
+| BD-08 | SizeMeasurement y referencias del modelo                                                                      | Esquema/editor/ficha                                      |
+| BD-09 | ProductComplement, unicidad y CHECK                                                                           | Migración/editor/ficha                                    |
+| BD-10 | ProductVariant y matriz de existencias                                                                        | Panel/integración                                         |
+| BD-11 | SKU único y disponibilidad; pocas unidades 1–3                                                                | Ficha/API                                                 |
+| BD-12 | Reserva al crear orden, 24 horas                                                                              | Integración                                               |
+| BD-13 | Cancelación transaccional                                                                                     | Doble cancelación concurrente                             |
+| BD-14 | expiresAt, worker y Cron                                                                                      | Expiración y reejecución                                  |
+| BD-15 | Descuento condicionado y versiones                                                                            | Última unidad, rollback, edición obsoleta                 |
+| BD-16 | salePrice y ProductCost                                                                                       | API de finanzas                                           |
+| BD-17 | Margen calculado en backend                                                                                   | Prueba de precio cero                                     |
+| BD-18 | Orden antes del enlace WhatsApp                                                                               | API/navegador                                             |
+| BD-19 | OrderItem con cantidad, variante y copias históricas                                                          | Integración                                               |
+| BD-20 | Estados y transiciones restringidas                                                                           | Dominio/integración/API                                   |
+| BD-21 | expiresAt requerido e índice compuesto                                                                        | Migración/expiración                                      |
+| BD-22 | Correo normalizado                                                                                            | Validación y deduplicación                                |
+| BD-23 | Canales, conversaciones y mensajes de WhatsApp (`wamid` único, un solo número por defecto, outbox, auditoría) | Integración `tests/whatsapp-integration.ts`               |
+| BD-23 | RestockSubscription relacionada a variante                                                                    | FK y API                                                  |
+| BD-24 | Listado administrativo por producto/talla/color                                                               | Panel de reposición                                       |
+| BD-25 | Cola persistente y worker Resend                                                                              | Reintentos simulados; entrega real requiere configuración |
+| BD-26 | Supabase Auth, login y proxy                                                                                  | Prueba de acceso anónimo y smoke cloud                    |
+| BD-27 | ADMIN/STAFF, RLS y autorización por operación                                                                 | Pruebas SQL y smoke cloud                                 |
 
 Esta matriz distingue implementación de activación: configurar el proveedor de correo sigue siendo necesario para enviar avisos reales. La cuenta ADMIN está activa y verificada. La publicación del frontend está fuera de esta entrega.
 

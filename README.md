@@ -4,7 +4,7 @@ Tienda de ropa con catálogo, filtros, variantes, bolsa, pedidos mediante enlace
 
 ## Arquitectura real
 
-Next.js 16.3.6 y React 19 presentan la interfaz. Una API REST en **Supabase Edge Functions**, escrita en TypeScript para Deno, utiliza Prisma 7 y PostgreSQL. Supabase proporciona Auth y Storage; el worker de reposición contiene integración con Resend. WhatsApp utiliza `wa.me`: no es WhatsApp Business API.
+Next.js 16.3.6 y React 19 presentan la interfaz. Una API REST en **Supabase Edge Functions**, escrita en TypeScript para Deno, utiliza Prisma 7 y PostgreSQL. Supabase proporciona Auth y Storage; el worker de reposición contiene integración con Resend. El checkout web usa un enlace `wa.me`. Un asistente sobre WhatsApp Cloud API atiende el chat de la tienda con menús, aparta pedidos y pasa a una persona lo que no resuelve ([docs](docs/modulos/whatsapp/README.md)).
 
 ```mermaid
 flowchart LR
@@ -41,12 +41,12 @@ Toda la documentación técnica está en [docs/](docs/README.md):
 
 Copiar `.env.example` a `.env`, completar valores privados fuera de Git y ejecutar `npm ci` y `npm run dev`. La web abre en `http://localhost:3000`; requiere una API de Supabase configurada. Revisar destino y respaldo antes de ejecutar migraciones.
 
-| Entorno              | Variables y responsabilidad                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Next.js y Vercel     | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (públicas); `SITE_URL` y `WHATSAPP_PHONE` (servidor).                         |
-| Edge Functions       | `APP_DATABASE_URL`, `ALLOWED_ORIGINS`, `RATE_LIMIT_SECRET`, `WHATSAPP_PHONE`, `SITE_URL`. Secretos solo en servidor.                             |
-| Worker               | `JOB_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`, `MEDIA_CLEANUP_ENABLED`. Revisar cola antes de habilitar correos.                     |
-| Administración local | `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_SECRET_KEY`; nunca incluirlos en el build del frontend. |
+| Entorno              | Variables y responsabilidad                                                                                                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js y Vercel     | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (públicas); `SITE_URL` y `WHATSAPP_PHONE` (servidor).                                                                           |
+| Edge Functions       | `APP_DATABASE_URL`, `ALLOWED_ORIGINS`, `RATE_LIMIT_SECRET`, `WHATSAPP_PHONE`, `SITE_URL`; bot: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`. Secretos solo en servidor. |
+| Worker               | `JOB_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`, `MEDIA_CLEANUP_ENABLED`. Revisar cola antes de habilitar correos.                                                                       |
+| Administración local | `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_SECRET_KEY`; nunca incluirlos en el build del frontend.                                                   |
 
 Detalle de cada variable, orden de despliegue y reversión: [Despliegue y entorno](docs/general/despliegue-y-entorno.md).
 

@@ -36,6 +36,7 @@ La lista de archivos está fija en el script `test:unit` de `package.json`: **un
 | `restock-delivery-policy.test.ts` | Pedidos     | Reintentos, ventana de idempotencia y `force`                                |
 | `restock-admin.test.ts`           | Pedidos     | Filtros, avisos y confirmación de reintentos del panel de restock            |
 | `product-assistant.test.ts`       | Admin       | Borrador con IA: fallos del proveedor, datos sin fuente, SKU y contratos     |
+| `whatsapp-bot.test.ts`            | WhatsApp    | Firma de Meta, normalización, límites, política de estados, gateway y router |
 
 ## Integración
 
@@ -44,7 +45,7 @@ La lista de archivos está fija en el script `test:unit` de `package.json`: **un
 1. Rechaza cualquier host distinto de `localhost`/`127.0.0.1`.
 2. Crea una base `lowkey_test_<aleatorio>`.
 3. `scripts/test-database.mjs` aplica todas las migraciones de `prisma/migrations`.
-4. `deno test tests/integration.ts` (incluye `media-integration.ts`): reservas atómicas, expiración, concurrencia, cola de avisos, RLS con roles reales y endpoints de `api` con Auth simulado.
+4. `deno test tests/integration.ts` (incluye `media-integration.ts`, `payments-integration.ts` y `whatsapp-integration.ts`): reservas atómicas, expiración, concurrencia, cola de avisos, RLS con roles reales y endpoints de `api` con Auth simulado.
 5. Elimina la base con `DROP DATABASE … WITH (FORCE)`, aunque fallen las pruebas.
 
 Contenedor de ejemplo (la contraseña coincide con la URL por defecto del script):

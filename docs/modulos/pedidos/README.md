@@ -89,14 +89,14 @@ Esquema completo en [Base de datos](../../general/base-de-datos.md).
 
 ## Configuración
 
-| Variable                                     | Dónde                                | Uso                                            |
-| -------------------------------------------- | ------------------------------------ | ---------------------------------------------- |
-| `WHATSAPP_PHONE`                             | `api`                                | Teléfono comercial del enlace `wa.me`          |
-| `RATE_LIMIT_SECRET`                          | `api`                                | Claves de límite de peticiones (sin ella, 503) |
-| `JOB_SECRET`                                 | `jobs` y Vault                       | Autenticación del cron                         |
-| `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`  | `jobs` (`SITE_URL` también en `api`) | Envío de avisos y enlaces de baja              |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `api` (la clave también en `jobs`)   | Pago en línea; ver [Stripe](./pagos-stripe.md) |
-| `NEXT_PUBLIC_ONLINE_PAYMENTS`                | Next.js                              | Muestra «Pagar en línea» en `/bolsa`           |
+| Variable                                     | Dónde                                | Uso                                                                                                                            |
+| -------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `WHATSAPP_PHONE`                             | `api`                                | Respaldo del número del enlace `wa.me`; el número de la tienda se elige en [WhatsApp](../whatsapp/README.md#cambiar-de-número) |
+| `RATE_LIMIT_SECRET`                          | `api`                                | Claves de límite de peticiones (sin ella, 503)                                                                                 |
+| `JOB_SECRET`                                 | `jobs` y Vault                       | Autenticación del cron                                                                                                         |
+| `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`  | `jobs` (`SITE_URL` también en `api`) | Envío de avisos y enlaces de baja                                                                                              |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `api` (la clave también en `jobs`)   | Pago en línea; ver [Stripe](./pagos-stripe.md)                                                                                 |
+| `NEXT_PUBLIC_ONLINE_PAYMENTS`                | Next.js                              | Muestra «Pagar en línea» en `/bolsa`                                                                                           |
 
 ## Trazabilidad de tickets
 
@@ -111,7 +111,9 @@ Esquema completo en [Base de datos](../../general/base-de-datos.md).
 
 Pago en línea con Stripe (tarjeta y SPEI): implementado en modo test; ver [Pago en línea](./pagos-stripe.md).
 
-Fuera de alcance: WhatsApp Business API, seguimiento público, paqueterías, reembolsos y notificaciones de estado al comprador.
+El asistente de WhatsApp (Cloud API) crea pedidos con el mismo caso de uso y origen `WHATSAPP_BOT`; ver [Asistente de WhatsApp](../whatsapp/README.md).
+
+Fuera de alcance: seguimiento público, paqueterías, reembolsos y notificaciones de estado al comprador fuera de la ventana de 24 h de WhatsApp.
 
 ## Verificación del módulo
 

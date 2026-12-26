@@ -18,16 +18,17 @@ pg_cron 'lowkey-jobs' (* * * * *, cada minuto)
 
 ## Qué hace cada ejecución
 
-| Paso                 | Detalle                                                                                                                                   | Límite por llamada | Documentación                                                  |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------- |
-| Expirar pedidos      | `ShopService.expire()`: pedidos `PENDING_PAYMENT` vencidos pasan a `CANCELLED` con origen `EXPIRATION` y devuelven stock. Ignora los 409. | 100 pedidos        | [Expiración y stock](../modulos/pedidos/expiracion-y-stock.md) |
-| Limpiar rate limits  | Borra filas de `RateLimit` con `expiresAt` pasado                                                                                         | sin límite         | [API](./api.md#comportamiento-común)                           |
-| Avisos de restock    | `DeliverRestockNotificationsUseCase` envía con Resend. Solo si hay `RESEND_API_KEY`, `RESEND_FROM` y `SITE_URL` con `https://`.           | 25 avisos          | [Restock](../modulos/pedidos/restock-y-notificaciones.md)      |
-| Limpieza de imágenes | `cleanMedia()` borra de Storage archivos temporales vencidos o pendientes de borrado. Solo si `MEDIA_CLEANUP_ENABLED=true`.               | 25 archivos        | [Multimedia](../modulos/admin/multimedia.md)                   |
+| Paso                  | Detalle                                                                                                                                                                                                                      | Límite por llamada | Documentación                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------- |
+| Expirar pedidos       | `ShopService.expire()`: pedidos `PENDING_PAYMENT` vencidos pasan a `CANCELLED` con origen `EXPIRATION` y devuelven stock. Ignora los 409.                                                                                    | 100 pedidos        | [Expiración y stock](../modulos/pedidos/expiracion-y-stock.md) |
+| Limpiar rate limits   | Borra filas de `RateLimit` con `expiresAt` pasado                                                                                                                                                                            | sin límite         | [API](./api.md#comportamiento-común)                           |
+| Avisos de restock     | `DeliverRestockNotificationsUseCase` envía con Resend. Solo si hay `RESEND_API_KEY`, `RESEND_FROM` y `SITE_URL` con `https://`.                                                                                              | 25 avisos          | [Restock](../modulos/pedidos/restock-y-notificaciones.md)      |
+| Limpieza de imágenes  | `cleanMedia()` borra de Storage archivos temporales vencidos o pendientes de borrado. Solo si `MEDIA_CLEANUP_ENABLED=true`.                                                                                                  | 25 archivos        | [Multimedia](../modulos/admin/multimedia.md)                   |
+| Asistente de WhatsApp | `createWhatsAppBot().sweep()`: procesa mensajes entrantes que el webhook no terminó (más de 1 min) y envía o reintenta respuestas en cola con backoff. Un fallo se registra (`whatsapp.sweep.failed`) y no detiene el resto. | 25 conversaciones  | [WhatsApp](../modulos/whatsapp/README.md)                      |
 
 Sin configuración de correo, `sent` es `null` y la cola se conserva hasta que se configure. Un fallo en la limpieza de imágenes se registra (`media.cleanup.failed`) pero no detiene el resto.
 
-Respuesta: `{ expired, sent, media }`. En los logs queda una línea `{"event":"jobs.completed", expired, media, sent, mailConfigured}`.
+Respuesta: `{ expired, sent, media, chat }`. En los logs queda una línea `{"event":"jobs.completed", expired, media, sent, chat, mailConfigured}`.
 
 ### Sonda de despliegue
 

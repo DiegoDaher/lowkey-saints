@@ -15,13 +15,17 @@ flowchart TD
   C[Cron y Vault] -->|JOB_SECRET| J[Edge Function jobs]
   J --> P
   J -->|HTTPS| R[Resend]
+  M[Meta WhatsApp Cloud API] -->|Webhook firmado| W[Edge Function whatsapp]
+  W --> P
+  W -->|Graph API| M
+  J -->|reintentos del bot| M
 ```
 
 La API valida el token con Auth y consulta `AdminProfile.status` (solo `ACTIVE` tiene acceso) y `role`. ADMIN accede a finanzas y roles; OPERATOR consulta catálogo, modifica existencias y opera pedidos; solo ADMIN modifica catálogo e imágenes. El precio se calcula en servidor y las reservas se guardan en transacciones. RLS y permisos SQL aportan defensa adicional; Prisma no hereda automáticamente la identidad JWT del navegador.
 
 El esquema está en `prisma/schema.prisma` y las migraciones en `prisma/migrations`. El catálogo público (CAT-05) vive en `_shared/catalog` (caso de uso y repositorio Prisma con `select` proyectado). Las funciones comparten contratos Zod, servicio de negocio, lector acotado y notificaciones. El lector acepta hasta 200 000 bytes JSON o 5 MiB de imágenes, cancela el flujo al excederlos y genera `AppError(413)`.
 
-`jobs` expira reservas y procesa la cola de reposición. El código integra Resend con reintentos e idempotencia; su existencia no demuestra entrega de correo. El enlace `wa.me` abre WhatsApp, sin enviar automáticamente un mensaje por Business API.
+`jobs` expira reservas y procesa la cola de reposición. El código integra Resend con reintentos e idempotencia; su existencia no demuestra entrega de correo. El checkout web sigue generando un enlace `wa.me`. Además, la función `whatsapp` atiende WhatsApp Cloud API: un asistente con menús deterministas aparta pedidos con el mismo caso de uso que la web y pasa a una persona lo que no resuelve. Los números se configuran como datos en `WhatsAppChannel`. Ver [Asistente de WhatsApp](../modulos/whatsapp/README.md).
 
 PostgreSQL usa TLS obligatorio con la CA pública de docs/prod-ca-2021.crt, compartida por api, jobs y clientes administrativos. Se verificó certificado y hostname desde Node y Deno; api y jobs reportan TLS 1.3 en pg_stat_ssl. Supabase tiene Enforce SSL activo y rechaza conexiones sin cifrado. Las pruebas negativas rechazan CA ajena y hostname incorrecto. Prisma CLI también usa la CA con aceptación estricta.
 
@@ -34,5 +38,6 @@ Cada módulo documenta sus rutas, contratos, datos y operación en [docs/modulos
 - [Ficha de producto](../modulos/ficha-producto/README.md): la bolsa vive solo en el navegador; la disponibilidad y el precio definitivos los decide la API al crear el pedido.
 - [Administración](../modulos/admin/README.md): prefijo público `/140210`, multimedia en Storage y finanzas.
 - [Pedidos y restock](../modulos/pedidos/README.md): reservas, worker `jobs` y avisos por correo.
+- [Asistente de WhatsApp](../modulos/whatsapp/README.md): webhook de Cloud API, máquina de estados, bandeja del equipo y cambio de número desde el admin.
 
 Los componentes compartidos de la tienda que no pertenecen a un módulo viven en `src/shared/ui`.

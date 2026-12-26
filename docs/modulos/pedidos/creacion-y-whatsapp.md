@@ -43,7 +43,7 @@ Convierte la bolsa en un pedido persistido con stock reservado y genera un enlac
 
 - `items`: de 1 a 50 líneas y cantidades de 1 a 20. El cuerpo es estricto (`orderInput` en `supabase/functions/_shared/contracts.ts`).
 - Respuesta **201**: `{ id, orderNumber, status, totalAmount, expiresAt, whatsappUrl }`.
-- **503** «Pedidos aún no disponibles» si `WHATSAPP_PHONE` no está configurado o no es válido. Se comprueba **antes** de reservar stock.
+- **503** «Pedidos aún no disponibles» si no hay número de la tienda (canal por defecto en `/140210/whatsapp`) ni `WHATSAPP_PHONE` válido. Se comprueba **antes** de reservar stock.
 - Límites: 5 pedidos por teléfono (hash), además de los límites generales de escritura (20 por IP, 1000 globales). Ver [Seguridad de APIs](../../seguridad-apis.md).
 
 ## Mensaje de WhatsApp
@@ -62,9 +62,9 @@ El texto se codifica con `encodeURIComponent` (acentos, saltos de línea como `%
 
 ## Configuración
 
-| Variable         | Dónde          | Uso                                                       |
-| ---------------- | -------------- | --------------------------------------------------------- |
-| `WHATSAPP_PHONE` | Edge Functions | Teléfono comercial; se limpian `+`, espacios, `()` y `-`. |
+| Variable         | Dónde          | Uso                                                                                                                                                         |
+| ---------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WHATSAPP_PHONE` | Edge Functions | Respaldo del teléfono comercial; se limpian `+`, espacios, `()` y `-`. El número de la tienda marcado en [WhatsApp](../whatsapp/README.md) tiene prioridad. |
 
 No requiere migraciones ni dependencias nuevas.
 

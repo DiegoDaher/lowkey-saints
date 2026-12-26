@@ -196,12 +196,12 @@ La carpeta docs/evidencias/seguridad-apis conserva comandos, resultados, fecha, 
 
 IMPLEMENTADO, EN PROCESO y PROPUESTO describen el avance. N/A identifica un elemento que no aplica al diseño actual o una evidencia todavía no obtenida. La columna Motivo precisa el alcance de cada caso.
 
-| Elemento                                          | Estado                                           | Motivo                                                                                                                        |
-| ------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Instalación manual de certificados HTTPS públicos | N/A                                              | Vercel y Supabase administran los certificados del sitio y de sus APIs. La CA de PostgreSQL sí está configurada y verificada. |
-| WhatsApp Business API                             | N/A                                              | El proyecto utiliza enlaces wa.me para que el usuario continúe la comunicación.                                               |
-| Entrega real de correo con Resend                 | IMPLEMENTADO en código; evidencia de entrega N/A | Durante la práctica no se ejecutó ni verificó un envío real.                                                                  |
-| Política CSP propia                               | PROPUESTO; evidencia actual N/A                  | No se implementó entre las mejoras seleccionadas; queda pendiente definir y probar la política.                               |
+| Elemento                                          | Estado                                            | Motivo                                                                                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instalación manual de certificados HTTPS públicos | N/A                                               | Vercel y Supabase administran los certificados del sitio y de sus APIs. La CA de PostgreSQL sí está configurada y verificada.                                                                   |
+| WhatsApp Business API                             | IMPLEMENTADO en código (Cloud API); evidencia N/A | Webhook con firma HMAC `X-Hub-Signature-256` y deduplicación por `wamid`; sin cuenta de Meta todavía no hay evidencia de envío real. Ver [Asistente de WhatsApp](./modulos/whatsapp/README.md). |
+| Entrega real de correo con Resend                 | IMPLEMENTADO en código; evidencia de entrega N/A  | Durante la práctica no se ejecutó ni verificó un envío real.                                                                                                                                    |
+| Política CSP propia                               | PROPUESTO; evidencia actual N/A                   | No se implementó entre las mejoras seleccionadas; queda pendiente definir y probar la política.                                                                                                 |
 
 ## Índice de evidencias por apartado
 
