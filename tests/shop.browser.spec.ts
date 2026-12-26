@@ -117,6 +117,8 @@ for (const retry of [false, true]) {
     await page
       .getByLabel("Teléfono (WhatsApp)", { exact: true })
       .fill("5555555555");
+    // Online payment is the default; this flow checks the WhatsApp receipt.
+    await page.getByRole("radio", { name: /Acordar por WhatsApp/ }).check();
     await page
       .getByRole("button", { name: "Crear pedido", exact: true })
       .click();

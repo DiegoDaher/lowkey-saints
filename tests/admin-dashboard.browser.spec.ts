@@ -22,7 +22,7 @@ test("desktop dashboard isolates storefront and does not fetch operational lists
     page.getByRole("heading", { name: "Administración", exact: true })
   ).toBeVisible();
   await expect(page.locator(".store-header, .store-footer")).toHaveCount(0);
-  await expect(page.locator(".admin-access-card")).toHaveCount(6);
+  await expect(page.locator(".admin-access-card")).toHaveCount(7);
   expect(
     calls.filter((url) =>
       /\/admin\/(products|orders|users|restock|finances)/.test(url)
