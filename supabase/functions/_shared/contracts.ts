@@ -324,6 +324,8 @@ export type CreateOrderInput = Omit<
   "paymentMethod"
 > & {
   paymentMethod?: z.infer<typeof orderInput>["paymentMethod"];
+  /** Set only by the WhatsApp bot; the public endpoint cannot send it. */
+  whatsappConversationId?: string;
 };
 export type ProductInput = z.infer<typeof productInput>;
 export const archiveInput = z

@@ -41,6 +41,8 @@ enum OrderHistorySource {
   MANUAL
   EXPIRATION
   PAYMENT
+  /// Created by the WhatsApp bot on the customer's behalf.
+  WHATSAPP_BOT
 }
 
 /// WHATSAPP: the operator confirms the payment by hand. STRIPE: Stripe Checkout (card or SPEI) and its webhook confirm it.
@@ -222,6 +224,9 @@ model Order {
   stripePaymentIntentId   String? @unique
   /// Stripe's hosted page with the CLABE for SPEI payments.
   paymentInstructionsUrl  String?
+  /// Chat that created the order through the WhatsApp bot, if any.
+  whatsappConversationId  String?
+  whatsappConversation    WhatsAppConversation? @relation(fields: [whatsappConversationId], references: [id], onDelete: SetNull)
   items          OrderItem[]
   history        OrderStatusHistory[]
   createdAt      DateTime    @default(now())
@@ -328,4 +333,138 @@ model FinancialSettings {
   lowMarginThreshold Decimal  @default(30) @db.Decimal(5, 2)
   version            Int      @default(0)
   updatedAt          DateTime @updatedAt
+}
+
+/// OFF: webhook events of the number are ignored. SHADOW: the bot runs and stores its replies without sending them. LIVE: replies are sent.
+enum WhatsAppBotMode {
+  OFF
+  SHADOW
+  LIVE
+}
+
+enum WhatsAppConversationState {
+  IDLE
+  BROWSING
+  VARIANT_SELECT
+  CART
+  AWAITING_DETAILS
+  PAYMENT_PENDING
+  HANDOFF
+}
+
+enum WhatsAppDirection {
+  IN
+  OUT
+}
+
+/// IN: RECEIVED -> PROCESSED | FAILED. OUT: QUEUED -> SENDING -> SENT -> DELIVERED -> READ, or FAILED; SKIPPED_SHADOW when the channel is in SHADOW mode.
+enum WhatsAppMessageStatus {
+  RECEIVED
+  PROCESSED
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  SKIPPED_SHADOW
+}
+
+/// One WhatsApp Cloud API phone number. Secrets never live here: accessTokenSecret names the Edge secret that holds the token.
+model WhatsAppChannel {
+  id                String            @id @default(uuid())
+  label             String
+  phoneNumberId     String            @unique
+  wabaId            String?
+  displayPhone      String
+  verifiedName      String?
+  graphApiVersion   String            @default("v23.0")
+  accessTokenSecret String            @default("WHATSAPP_ACCESS_TOKEN")
+  mode              WhatsAppBotMode   @default(SHADOW)
+  /// The public number of the store (wa.me links, contact page). At most one row; enforced by a partial unique index.
+  isDefault         Boolean           @default(false)
+  settings          Json              @default("{}")
+  version           Int               @default(0)
+  contacts          WhatsAppContact[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+}
+
+model WhatsAppContact {
+  id            String                @id @default(uuid())
+  channelId     String
+  channel       WhatsAppChannel       @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  waId          String
+  profileName   String?
+  optInAt       DateTime?
+  optedOutAt    DateTime?
+  /// Start of the 24 h customer service window.
+  lastInboundAt DateTime?
+  conversation  WhatsAppConversation?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  @@unique([channelId, waId])
+}
+
+model WhatsAppConversation {
+  id             String                      @id @default(uuid())
+  contactId      String                      @unique
+  contact        WhatsAppContact             @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  state          WhatsAppConversationState   @default(IDLE)
+  /// Cart, pending selection and requested field; validated by ConversationContext.
+  context        Json                        @default("{}")
+  orderId        String?
+  handoffAt      DateTime?
+  handoffReason  String?
+  /// Optimistic lock: every bot or operator change increments it.
+  version        Int                         @default(0)
+  messages       WhatsAppMessage[]
+  events         WhatsAppConversationEvent[]
+  orders         Order[]
+  lastActivityAt DateTime                    @default(now())
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+
+  @@index([state, lastActivityAt])
+  @@index([lastActivityAt])
+}
+
+model WhatsAppMessage {
+  id             String                @id @default(uuid())
+  /// Meta's message id; unique, so a redelivered webhook is stored once.
+  wamid          String?               @unique
+  conversationId String
+  conversation   WhatsAppConversation  @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  direction      WhatsAppDirection
+  kind           String
+  payload        Json
+  status         WhatsAppMessageStatus
+  attempts       Int                   @default(0)
+  error          String?
+  /// Inbound: Meta's timestamp. Outbound: when it was queued.
+  sentAt         DateTime
+  nextAttemptAt  DateTime?
+  operatorId     String?               @db.Uuid
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@index([conversationId, sentAt])
+  @@index([direction, status, nextAttemptAt])
+}
+
+/// Audit trail of every state change, like OrderStatusHistory.
+model WhatsAppConversationEvent {
+  id             String                    @id @default(uuid())
+  conversationId String
+  conversation   WhatsAppConversation      @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  fromState      WhatsAppConversationState
+  toState        WhatsAppConversationState
+  trigger        String
+  messageId      String?
+  orderId        String?
+  actorId        String?                   @db.Uuid
+  createdAt      DateTime                  @default(now())
+
+  @@index([conversationId, createdAt])
 }

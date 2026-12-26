@@ -24,6 +24,18 @@ import { StartStripeCheckoutUseCase } from "../_shared/payments/application/Star
 import { HandleStripeEventUseCase } from "../_shared/payments/application/HandleStripeEventUseCase.ts";
 import type { StripeEvent } from "../_shared/payments/domain/StripeEventPolicy.ts";
 import { createClient } from "@supabase/supabase-js";
+import {
+  createWhatsAppBot,
+  publicWhatsAppPhone,
+} from "../_shared/whatsapp/bot.ts";
+import type { GatewayFactory } from "../_shared/whatsapp/infra/MessagingGateway.ts";
+import {
+  channelInput,
+  channelUpdateInput,
+  conversationsQuery,
+  conversationVersionInput,
+  operatorReplyInput,
+} from "../_shared/whatsapp/contracts.ts";
 import { AuthGateway } from "../_shared/admin-users/infra/AuthGateway.ts";
 import { ListAdminUsersUseCase } from "../_shared/admin-users/application/ListAdminUsersUseCase.ts";
 import { InviteAdminUserUseCase } from "../_shared/admin-users/application/InviteAdminUserUseCase.ts";
@@ -128,11 +140,18 @@ export function createApiHandler(
   database: ShopService["db"] = db,
   authClient: typeof auth = auth,
   stripe: StripeGateway | null = stripeGatewayFromEnv(),
-  productModel: ProductModel | null = productModelFromEnv()
+  productModel: ProductModel | null = productModelFromEnv(),
+  whatsappGateways?: GatewayFactory
 ) {
   const db = database;
   const auth = authClient;
   const shop = new ShopService(db, stripe);
+  const whatsapp = createWhatsAppBot({
+    db,
+    shop,
+    stripe,
+    gateways: whatsappGateways,
+  });
   /** A Stripe order is never confirmed by hand: only its payment does it. */
   const orderActions = (
     order: {
@@ -263,6 +282,8 @@ export function createApiHandler(
             profile ? 120 : 20
           );
       }
+      if (route === "/v1/store/contact" && method === "GET")
+        return json({ whatsappPhone: await publicWhatsAppPhone(db) });
       if (route === "/v1/categories" && method === "GET")
         return json(await db.category.findMany({ orderBy: { name: "asc" } }));
       if (route === "/v1/catalog/facets" && method === "GET")
@@ -405,9 +426,9 @@ export function createApiHandler(
       }
       if (route === "/v1/orders" && method === "POST") {
         const input = orderInput.parse(await body(req));
-        const phone = Deno.env.get("WHATSAPP_PHONE")?.replace(/[+ ()-]/g, "");
-        if (!phone || !/^\d{8,15}$/.test(phone))
-          throw new AppError(503, "Pedidos aún no disponibles");
+        // The default WhatsApp channel, or WHATSAPP_PHONE while there is none.
+        const phone = await publicWhatsAppPhone(db);
+        if (!phone) throw new AppError(503, "Pedidos aún no disponibles");
         const siteUrl = Deno.env.get("SITE_URL");
         if (input.paymentMethod === "STRIPE" && (!stripe || !siteUrl))
           throw new AppError(503, "El pago en línea aún no está disponible");
@@ -476,9 +497,11 @@ export function createApiHandler(
         }
         if (typeof event?.id !== "string" || typeof event?.type !== "string")
           throw new AppError(400, "Evento no válido");
-        const result = await new HandleStripeEventUseCase(shop, stripe).execute(
-          event
-        );
+        const result = await new HandleStripeEventUseCase(
+          shop,
+          stripe,
+          whatsapp.notifier
+        ).execute(event);
         console.log(
           JSON.stringify({ event: "stripe.webhook", type: event.type, result })
         );
@@ -762,6 +785,65 @@ export function createApiHandler(
       }
       if (route === "/v1/admin/restock/retry-failed" && method === "POST") {
         return json(await shop.restockRetries().retryAllReady());
+      }
+      if (route === "/v1/admin/whatsapp/channels" && method === "GET")
+        return json(await whatsapp.channels.list());
+      if (route === "/v1/admin/whatsapp/channels" && method === "POST")
+        return json(
+          await whatsapp.channels.create(channelInput.parse(await body(req))),
+          201
+        );
+      const channelMatch = route.match(
+        /^\/v1\/admin\/whatsapp\/channels\/([^/]+)(\/test)?$/
+      );
+      if (channelMatch && method === "PUT" && !channelMatch[2])
+        return json(
+          await whatsapp.channels.update(
+            id.parse(channelMatch[1]),
+            channelUpdateInput.parse(await body(req))
+          )
+        );
+      if (channelMatch && method === "POST" && channelMatch[2])
+        return json(await whatsapp.channels.test(id.parse(channelMatch[1])));
+      if (route === "/v1/admin/whatsapp/conversations" && method === "GET")
+        return json(
+          await whatsapp.inbox.list(
+            conversationsQuery.parse(Object.fromEntries(url.searchParams))
+          )
+        );
+      const conversationMatch = route.match(
+        /^\/v1\/admin\/whatsapp\/conversations\/([^/]+)(?:\/(reply|release|take-over))?$/
+      );
+      if (conversationMatch && method === "GET" && !conversationMatch[2])
+        return json(
+          await whatsapp.inbox.detail(id.parse(conversationMatch[1]))
+        );
+      if (conversationMatch && method === "POST" && conversationMatch[2]) {
+        const conversationId = id.parse(conversationMatch[1]);
+        if (conversationMatch[2] === "reply") {
+          const v = operatorReplyInput.parse(await body(req));
+          const detail = await whatsapp.inbox.reply(
+            conversationId,
+            v.text,
+            v.version,
+            profile!.id
+          );
+          // Sent right away; `jobs` retries if Meta is unavailable.
+          await whatsapp.outbox
+            .execute({ conversationId })
+            .catch(() => undefined);
+          return json(detail);
+        }
+        const { version } = conversationVersionInput.parse(await body(req));
+        return json(
+          conversationMatch[2] === "release"
+            ? await whatsapp.inbox.release(conversationId, version, profile!.id)
+            : await whatsapp.inbox.takeOver(
+                conversationId,
+                version,
+                profile!.id
+              )
+        );
       }
       if (route === "/v1/admin/finances/dashboard" && method === "GET")
         return json(

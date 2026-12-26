@@ -1,3 +1,5 @@
+import { api } from "@/lib/api";
+
 /**
  * Datos públicos de contacto y entrega de la tienda.
  * Fuente única para el footer y las páginas de Envíos, Preguntas frecuentes y Contacto.
@@ -38,16 +40,32 @@ export const PICKUP_POINTS: PickupPoint[] = [
   },
 ];
 
-/**
- * Número comercial de WhatsApp. Reutiliza `WHATSAPP_PHONE`, la misma variable
- * que usa la API para generar el enlace del pedido. Solo debe llamarse desde
- * Server Components.
- */
-export function getWhatsApp() {
-  const digits = process.env.WHATSAPP_PHONE?.replace(/\D/g, "") ?? "";
+/** Segundos que el servidor reutiliza el número antes de pedirlo otra vez. */
+const REVALIDATE_SECONDS = 300;
+
+function formatWhatsApp(digits: string) {
   if (!/^\d{8,15}$/.test(digits)) return null;
   const local = digits.slice(-10);
   const country = digits.slice(0, -10);
   const display = `${country ? `+${country} ` : ""}${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
   return { url: `https://wa.me/${digits}`, display };
+}
+
+/**
+ * Número comercial de WhatsApp. Lo decide la API: el número marcado «de la
+ * tienda» en Administración → WhatsApp, o `WHATSAPP_PHONE` mientras no haya
+ * ninguno. Si la API no responde se usa `WHATSAPP_PHONE` de Next. Se cachea
+ * 5 minutos. Solo debe llamarse desde Server Components.
+ */
+export async function getWhatsApp() {
+  const fallback = process.env.WHATSAPP_PHONE?.replace(/\D/g, "") ?? "";
+  try {
+    const { whatsappPhone } = await api<{ whatsappPhone: string | null }>(
+      "/store/contact",
+      { next: { revalidate: REVALIDATE_SECONDS } }
+    );
+    return formatWhatsApp(whatsappPhone ?? "");
+  } catch {
+    return formatWhatsApp(fallback);
+  }
 }

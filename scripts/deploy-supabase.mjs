@@ -36,6 +36,16 @@ const secrets = {
   RESEND_FROM: process.env.RESEND_FROM,
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+  // WhatsApp Cloud API: one Meta app serves every number of its WABA.
+  WHATSAPP_ACCESS_TOKEN: process.env.WHATSAPP_ACCESS_TOKEN,
+  WHATSAPP_APP_SECRET: process.env.WHATSAPP_APP_SECRET,
+  WHATSAPP_VERIFY_TOKEN: process.env.WHATSAPP_VERIFY_TOKEN,
+  // Numbers of another Meta app name their own token (WHATSAPP_ACCESS_TOKEN_2…).
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([k]) =>
+      /^WHATSAPP_ACCESS_TOKEN_[A-Z0-9]{1,32}$/.test(k)
+    )
+  ),
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   AI_PRODUCT_MODEL: process.env.AI_PRODUCT_MODEL,
   SITE_URL: process.env.SITE_URL,
@@ -72,6 +82,13 @@ try {
     "functions",
     "deploy",
     "jobs",
+    "--project-ref",
+    process.env.SUPABASE_PROJECT_REF,
+  ]);
+  cli([
+    "functions",
+    "deploy",
+    "whatsapp",
     "--project-ref",
     process.env.SUPABASE_PROJECT_REF,
   ]);

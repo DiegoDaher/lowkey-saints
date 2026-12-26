@@ -87,11 +87,17 @@ export class CreateOrderUseCase {
             clientPhone: input.clientPhone,
             clientEmail: input.clientEmail ?? null,
             paymentMethod: input.paymentMethod ?? "WHATSAPP",
+            whatsappConversationId: input.whatsappConversationId ?? null,
             totalAmount: total,
             expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
             items: { create: lines },
             history: {
-              create: { toStatus: "PENDING_PAYMENT", source: "CHECKOUT" },
+              create: {
+                toStatus: "PENDING_PAYMENT",
+                source: input.whatsappConversationId
+                  ? "WHATSAPP_BOT"
+                  : "CHECKOUT",
+              },
             },
           },
           include: { items: true },

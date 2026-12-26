@@ -19,8 +19,8 @@ const headingClass = "font-display mb-4 text-sm font-bold tracking-[0.14em]";
 const linkClass =
   "store-link text-muted inline-flex min-h-11 items-center text-sm";
 
-export default function Footer() {
-  const whatsApp = getWhatsApp();
+export default async function Footer() {
+  const whatsApp = await getWhatsApp();
   return (
     <footer className="store-footer border-line bg-paper border-t">
       <div className="mx-auto grid max-w-[1440px] gap-10 px-6 py-12 sm:grid-cols-2 sm:px-8 sm:py-16 lg:grid-cols-4 lg:px-12">

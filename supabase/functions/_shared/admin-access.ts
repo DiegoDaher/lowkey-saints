@@ -17,13 +17,18 @@ export type AdminPermission =
   | "finances"
   | "roles"
   | "images"
-  | "health";
+  | "health"
+  /** WhatsApp numbers, tokens' secret names and bot texts. */
+  | "whatsapp:config"
+  /** Read handed-off chats and answer them. */
+  | "whatsapp:inbox";
 
 const operatorPermissions: readonly AdminPermission[] = [
   "session",
   "catalog:read",
   "stock:write",
   "orders",
+  "whatsapp:inbox",
 ];
 export function hasPermission(
   role: string,
@@ -96,6 +101,28 @@ export function adminPermission(
     return "finances";
   if (route === "/v1/admin/finances" && ["GET", "PUT"].includes(method))
     return "finances";
+  if (
+    route === "/v1/admin/whatsapp/channels" &&
+    ["GET", "POST"].includes(method)
+  )
+    return "whatsapp:config";
+  if (
+    (/^\/v1\/admin\/whatsapp\/channels\/[^/]+$/.test(route) &&
+      method === "PUT") ||
+    (/^\/v1\/admin\/whatsapp\/channels\/[^/]+\/test$/.test(route) &&
+      method === "POST")
+  )
+    return "whatsapp:config";
+  if (
+    (route === "/v1/admin/whatsapp/conversations" && method === "GET") ||
+    (/^\/v1\/admin\/whatsapp\/conversations\/[^/]+$/.test(route) &&
+      method === "GET") ||
+    (/^\/v1\/admin\/whatsapp\/conversations\/[^/]+\/(?:reply|release|take-over)$/.test(
+      route
+    ) &&
+      method === "POST")
+  )
+    return "whatsapp:inbox";
   if (route === "/v1/admin/images" && method === "POST") return "images";
   if (/^\/v1\/admin\/images\/[^/]+$/.test(route) && method === "DELETE")
     return "images";

@@ -20,8 +20,8 @@ type Channel = {
   external?: boolean;
 };
 
-export default function ContactPage() {
-  const whatsapp = getWhatsApp();
+export default async function ContactPage() {
+  const whatsapp = await getWhatsApp();
   const channels: Channel[] = [
     ...(whatsapp
       ? [

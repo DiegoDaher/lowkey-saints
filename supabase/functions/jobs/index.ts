@@ -7,7 +7,9 @@ import { DeliverRestockNotificationsUseCase } from "../_shared/restock/applicati
 import { createResendMailer } from "../_shared/restock/infra/ResendMailer.ts";
 import { hash } from "../_shared/domain.ts";
 import { stripeGatewayFromEnv } from "../_shared/payments/infra/StripeGateway.ts";
+import { createWhatsAppBot } from "../_shared/whatsapp/bot.ts";
 const shop = new ShopService(db, stripeGatewayFromEnv());
+const whatsapp = createWhatsAppBot({ db, shop, stripe: shop.stripe });
 Deno.serve(async (req) => {
   const secret = Deno.env.get("JOB_SECRET");
   const provided = req.headers.get("authorization");
@@ -60,16 +62,24 @@ Deno.serve(async (req) => {
         console.error("media.cleanup.failed");
       }
     }
+    // Messages the webhook's background task did not finish, and the outbox.
+    let chat = null;
+    try {
+      chat = await whatsapp.sweep();
+    } catch {
+      console.error("whatsapp.sweep.failed");
+    }
     console.log(
       JSON.stringify({
         event: "jobs.completed",
         expired,
         media,
         sent,
+        chat,
         mailConfigured: sent !== null,
       })
     );
-    return Response.json({ expired, sent, media });
+    return Response.json({ expired, sent, media, chat });
   } catch (e) {
     console.error("jobs.failed", e instanceof Error ? e.name : "unknown");
     return Response.json({ error: "Job failed" }, { status: 500 });

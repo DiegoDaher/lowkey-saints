@@ -5,6 +5,7 @@ import {
   type StripeEvent,
 } from "../domain/StripeEventPolicy.ts";
 import type { StripeGateway } from "../infra/StripeGateway.ts";
+import type { OrderNotifier } from "../../whatsapp/application/NotifyOrderPaymentUseCase.ts";
 
 export type StripeEventResult =
   "applied" | "duplicate" | "ignored" | "unknown-order";
@@ -16,7 +17,9 @@ export type StripeEventResult =
 export class HandleStripeEventUseCase {
   constructor(
     private readonly shop: ShopService,
-    private readonly stripe: StripeGateway | null
+    private readonly stripe: StripeGateway | null,
+    /** Tells the WhatsApp chat that created the order, if any. */
+    private readonly notifier: OrderNotifier | null = null
   ) {}
 
   async execute(event: StripeEvent): Promise<StripeEventResult> {
@@ -30,9 +33,11 @@ export class HandleStripeEventUseCase {
         .catch(() => null);
     // A SPEI intent first seen after its order was cancelled must not take money.
     let cancelIntent: string | null = null;
+    let notice: { orderId: string; outcome: "PAID" | "FAILED" } | null = null;
     try {
       const result = await this.shop.atomic(async (tx) => {
         cancelIntent = null;
+        notice = null;
         await tx.processedStripeEvent.create({
           data: { id: event.id, type: event.type },
         });
@@ -55,6 +60,8 @@ export class HandleStripeEventUseCase {
             : {}),
         };
         if (d.outcome === "PAID") {
+          if (order.status !== "CANCELLED" && order.paymentStatus !== "PAID")
+            notice = { orderId: order.id, outcome: "PAID" };
           if (order.status === "PENDING_PAYMENT")
             await this.shop.applyTransition(tx, order.id, "CONFIRMED", {
               source: "PAYMENT",
@@ -92,10 +99,12 @@ export class HandleStripeEventUseCase {
           });
         } else {
           // FAILED or EXPIRED: release the hold if nothing was paid.
-          if (order.status === "PENDING_PAYMENT")
+          if (order.status === "PENDING_PAYMENT") {
             await this.shop.applyTransition(tx, order.id, "CANCELLED", {
               source: "PAYMENT",
             });
+            notice = { orderId: order.id, outcome: "FAILED" };
+          }
           if (order.paymentStatus !== "PAID")
             await tx.order.update({
               where: { id: order.id },
@@ -117,6 +126,21 @@ export class HandleStripeEventUseCase {
             })
           );
         });
+      const sent = notice as {
+        orderId: string;
+        outcome: "PAID" | "FAILED";
+      } | null;
+      if (sent && this.notifier)
+        await this.notifier
+          .paymentChanged(sent.orderId, sent.outcome)
+          .catch(() =>
+            console.warn(
+              JSON.stringify({
+                event: "whatsapp.notice_failed",
+                order: sent.orderId,
+              })
+            )
+          );
       return result;
     } catch (e) {
       if (

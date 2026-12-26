@@ -25,6 +25,12 @@ const sections = [
     operator: true,
   },
   {
+    slug: "whatsapp",
+    label: "WhatsApp",
+    description: "Atiende los chats del asistente y configura los números.",
+    operator: true,
+  },
+  {
     slug: "restock",
     label: "Reposición",
     description: "Consulta las suscripciones y avisos de disponibilidad.",
