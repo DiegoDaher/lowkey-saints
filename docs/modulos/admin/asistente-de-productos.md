@@ -71,7 +71,16 @@ Necesita `GEMINI_API_KEY` en `.env`. Hace una solicitud por modelo y prenda, con
 
 Elegir el que no invente datos y acierte colores y variantes; si empatan, el más rápido. Son pocas prendas: sirve para descartar modelos, no para medir diferencias finas.
 
-**Estado:** la comparación está pendiente de una clave. El formato de la API se tomó de la documentación de Gemini y todavía no se ha confirmado con una llamada real.
+**Estado:** se eligió `gemini-3.5-flash-lite` (comparación del 26 de diciembre de 2026). El formato de la API ya funcionó con llamadas reales.
+
+| Modelo                  | Resultado                                                                      | Segundos  |
+| ----------------------- | ------------------------------------------------------------------------------ | --------- |
+| `gemini-3.5-flash-lite` | 4/4 correctas en colores, variantes, categoría, precio y fotos; nada inventado | 2.3 – 3.4 |
+| `gemini-3.1-flash-lite` | 4/4 correctas, pero inventó «algodón de alta calidad» en una descripción       | 2.4 – 7.8 |
+| `gemini-3.8-flash`      | Sin respuestas: 2 tardaron más de 90 segundos y 2 dieron 503                   | —         |
+| `gemini-4-hydrogen`     | Sin respuestas: las 4 tardaron más de 90 segundos                              | —         |
+
+Los 503 sugieren que el servicio estaba saturado; `gemini-3.8-flash` y `gemini-4-hydrogen` pueden volver a probarse. El script no revisa el texto: el material inventado de `gemini-3.1-flash-lite` se encontró leyendo las descripciones.
 
 ## Código
 
